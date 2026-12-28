@@ -1,0 +1,63 @@
+import numpy as np
+
+from gfz_scout.detector import RawDetection, VideoTracker, build_class_role_map
+
+
+def test_build_class_role_map_handles_1_indexed_coco_and_custom_4_class():
+    coco_map = build_class_role_map({1: "person", 37: "sports ball", 2: "bicycle"})
+    assert coco_map[1] == "player"
+    assert coco_map[37] == "ball"
+    assert 2 not in coco_map
+
+    custom_map = build_class_role_map({0: "player", 1: "goalkeeper", 2: "referee", 3: "ball"})
+    assert custom_map == {0: "player", 1: "goalkeeper", 2: "referee", 3: "ball"}
+
+
+class _FakeDetector:
+    def __init__(self, script: dict[int, list[RawDetection]]):
+        self.script = script
+        self.calls = 0
+
+    def detect(self, frame_bgr: np.ndarray, frame_idx: int) -> list[RawDetection]:
+        self.calls += 1
+        return self.script.get(frame_idx, [])
+
+
+def test_video_tracker_supports_frame_stride_and_interpolates_short_ball_gap():
+    script = {
+        0: [
+            RawDetection(bbox=(100, 100, 160, 240), confidence=0.9, role="player"),
+            RawDetection(bbox=(200, 200, 216, 216), confidence=0.8, role="ball"),
+        ],
+        3: [
+            RawDetection(bbox=(106, 100, 166, 240), confidence=0.92, role="player"),
+            # Ball occluded at frame 3
+        ],
+        6: [
+            RawDetection(bbox=(112, 100, 172, 240), confidence=0.91, role="player"),
+            RawDetection(bbox=(260, 200, 276, 216), confidence=0.85, role="ball"),
+        ],
+        9: [
+            RawDetection(bbox=(118, 100, 178, 240), confidence=0.90, role="player"),
+            RawDetection(bbox=(290, 200, 306, 216), confidence=0.88, role="ball"),
+        ],
+    }
+    backend = _FakeDetector(script)
+    tracker = VideoTracker(detector=backend, frame_stride=3, max_ball_gap=2)
+    dummy = np.zeros((360, 640, 3), dtype=np.uint8)
+
+    frames = [tracker.process_frame(dummy, i) for i in range(10)]
+    frames = tracker.interpolate_short_ball_gaps(frames)
+
+    # Detector ran only on stride frames: 0, 3, 6, 9
+    assert backend.calls == 4
+    # ByteTrack confirms tracks from the 2nd observation onwards and keeps IDs stable
+    id3 = frames[3].persons[0].tracker_id
+    id6 = frames[6].persons[0].tracker_id
+    id9 = frames[9].persons[0].tracker_id
+    assert id3 == id6 == id9
+    # Interpolated ball fills gap between frames 0 and 6 (including occluded frame 3)
+    assert frames[0].ball_bbox is not None
+    assert frames[3].ball_bbox is not None
+    assert frames[6].ball_bbox is not None
+    assert frames[1].ball_bbox is not None

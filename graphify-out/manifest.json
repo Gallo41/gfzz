@@ -1,0 +1,146 @@
+{
+  ".githooks/post-commit": {
+    "mtime": 1792443841.0019948,
+    "seen": 1798501083.25102,
+    "ast_hash": "4bb8f20de7d9023a8a0c50beda5f1820",
+    "semantic_hash": "4bb8f20de7d9023a8a0c50beda5f1820"
+  },
+  "examples/sample_match_tm_football_1_1.json": {
+    "mtime": 1798500994.427758,
+    "seen": 1798501083.2510245,
+    "ast_hash": "2af6698bdfb6b5026ebb50d3949f7a48",
+    "semantic_hash": "2af6698bdfb6b5026ebb50d3949f7a48"
+  },
+  "pyproject.toml": {
+    "mtime": 1798500891.4470267,
+    "seen": 1798501083.2510266,
+    "ast_hash": "95ff860eef73faae0d65ba00d5a8b86a",
+    "semantic_hash": "95ff860eef73faae0d65ba00d5a8b86a"
+  },
+  "scripts/generate_demo_clip.py": {
+    "mtime": 1798500857.8460846,
+    "seen": 1798501083.2510278,
+    "ast_hash": "f98ee3f1def6702f337048cce49d4131",
+    "semantic_hash": "f98ee3f1def6702f337048cce49d4131"
+  },
+  "scripts/git-auto-sync.ps1": {
+    "mtime": 1792443849.7761188,
+    "seen": 1798501083.251029,
+    "ast_hash": "71c7cb7eaa0590c3e5b1284ef9fe080d",
+    "semantic_hash": "71c7cb7eaa0590c3e5b1284ef9fe080d"
+  },
+  "skills-lock.json": {
+    "mtime": 1794348530.5591033,
+    "seen": 1798501083.2510338,
+    "ast_hash": "828eb1dab9aa1e381445e5192e386bfa",
+    "semantic_hash": "828eb1dab9aa1e381445e5192e386bfa"
+  },
+  "src/gfz_scout/__init__.py": {
+    "mtime": 1798500800.2859516,
+    "seen": 1798501083.251035,
+    "ast_hash": "c1a8ec9d1e91bb4d7155854872c42034",
+    "semantic_hash": "c1a8ec9d1e91bb4d7155854872c42034"
+  },
+  "src/gfz_scout/analyst.py": {
+    "mtime": 1798500824.3386023,
+    "seen": 1798501083.251036,
+    "ast_hash": "0868250be0526f46a6e33d6ca75a04be",
+    "semantic_hash": "0868250be0526f46a6e33d6ca75a04be"
+  },
+  "src/gfz_scout/db.py": {
+    "mtime": 1798500824.3375998,
+    "seen": 1798501083.2510366,
+    "ast_hash": "2f2f49fe4e7d8e9b1428b612f00cf9cf",
+    "semantic_hash": "2f2f49fe4e7d8e9b1428b612f00cf9cf"
+  },
+  "src/gfz_scout/detector.py": {
+    "mtime": 1798500941.037463,
+    "seen": 1798501083.2510376,
+    "ast_hash": "b8ae0e9a537ca499760ee1ba9b2353c7",
+    "semantic_hash": "b8ae0e9a537ca499760ee1ba9b2353c7"
+  },
+  "src/gfz_scout/exporter.py": {
+    "mtime": 1798500824.336594,
+    "seen": 1798501083.2510388,
+    "ast_hash": "be2e448d9f6a4d398b958cff3db599d9",
+    "semantic_hash": "be2e448d9f6a4d398b958cff3db599d9"
+  },
+  "src/gfz_scout/jersey_reader.py": {
+    "mtime": 1798500800.2909575,
+    "seen": 1798501083.25104,
+    "ast_hash": "9d4b7a38b10e200e18ff35396a235fe8",
+    "semantic_hash": "9d4b7a38b10e200e18ff35396a235fe8"
+  },
+  "src/gfz_scout/pipeline.py": {
+    "mtime": 1798500857.8355324,
+    "seen": 1798501083.2510407,
+    "ast_hash": "9ed658c34479d8a66664fcd342a02574",
+    "semantic_hash": "9ed658c34479d8a66664fcd342a02574"
+  },
+  "src/gfz_scout/schema.py": {
+    "mtime": 1798500800.2879586,
+    "seen": 1798501083.251042,
+    "ast_hash": "549a1aeeba9530dc1082049abdafae5c",
+    "semantic_hash": "549a1aeeba9530dc1082049abdafae5c"
+  },
+  "src/gfz_scout/team_classifier.py": {
+    "mtime": 1798500800.2889585,
+    "seen": 1798501083.2510426,
+    "ast_hash": "e16fb3b57cc006de1ad2ccd3dcbea061",
+    "semantic_hash": "e16fb3b57cc006de1ad2ccd3dcbea061"
+  },
+  "src/gfz_scout/touch_detector.py": {
+    "mtime": 1798500824.3345623,
+    "seen": 1798501083.2510436,
+    "ast_hash": "74bbeca0ada45d787feb362d6e867e9f",
+    "semantic_hash": "74bbeca0ada45d787feb362d6e867e9f"
+  },
+  "tests/test_analyst.py": {
+    "mtime": 1798500228.482857,
+    "seen": 1798501083.2510443,
+    "ast_hash": "f978ee04a5dcc93666de3d3427a38b7c",
+    "semantic_hash": "f978ee04a5dcc93666de3d3427a38b7c"
+  },
+  "tests/test_detector_tracking.py": {
+    "mtime": 1798500891.4506538,
+    "seen": 1798501083.2510452,
+    "ast_hash": "f3443040bdf6588e2e8cbee7aece54e7",
+    "semantic_hash": "f3443040bdf6588e2e8cbee7aece54e7"
+  },
+  "tests/test_exporter_and_db.py": {
+    "mtime": 1798500228.4796648,
+    "seen": 1798501083.2510462,
+    "ast_hash": "48ce44e47e82fa7147f4b38ec11ed0c7",
+    "semantic_hash": "48ce44e47e82fa7147f4b38ec11ed0c7"
+  },
+  "tests/test_jersey_reader.py": {
+    "mtime": 1798500228.4759097,
+    "seen": 1798501083.251047,
+    "ast_hash": "fe385ffa4cdfd5ef1001cd17df3e218c",
+    "semantic_hash": "fe385ffa4cdfd5ef1001cd17df3e218c"
+  },
+  "tests/test_pipeline_e2e.py": {
+    "mtime": 1798500503.5430684,
+    "seen": 1798501083.2510478,
+    "ast_hash": "b421a3655c406a2b4af9030031692c49",
+    "semantic_hash": "b421a3655c406a2b4af9030031692c49"
+  },
+  "tests/test_schema.py": {
+    "mtime": 1798500191.222615,
+    "seen": 1798501083.2510488,
+    "ast_hash": "b9a50a37821df7cd085532a419b03ce5",
+    "semantic_hash": "b9a50a37821df7cd085532a419b03ce5"
+  },
+  "tests/test_team_classifier.py": {
+    "mtime": 1798500228.4738193,
+    "seen": 1798501083.25105,
+    "ast_hash": "fe4d6270b9fa3863fd523a180430ca07",
+    "semantic_hash": "fe4d6270b9fa3863fd523a180430ca07"
+  },
+  "tests/test_touch_detector.py": {
+    "mtime": 1798500228.478032,
+    "seen": 1798501083.251051,
+    "ast_hash": "06beea317c9a04cfdc7e4082bd58a076",
+    "semantic_hash": "06beea317c9a04cfdc7e4082bd58a076"
+  }
+}

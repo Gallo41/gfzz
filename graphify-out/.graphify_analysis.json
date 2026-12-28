@@ -1,0 +1,354 @@
+{
+  "communities": {
+    "0": [
+      "basemodel",
+      "json",
+      "math",
+      "pydantic",
+      "pytest",
+      "src_gfz_scout_schema",
+      "src_gfz_scout_schema_coordinatesystem",
+      "src_gfz_scout_schema_footballevent",
+      "src_gfz_scout_schema_point2d",
+      "src_gfz_scout_schema_qastatus",
+      "src_gfz_scout_schema_videometa",
+      "src_gfz_scout_touch_detector",
+      "src_gfz_scout_touch_detector_ball_center",
+      "src_gfz_scout_touch_detector_balltouchdetector",
+      "src_gfz_scout_touch_detector_balltouchdetector_build_event",
+      "src_gfz_scout_touch_detector_balltouchdetector_distance_threshold_px",
+      "src_gfz_scout_touch_detector_balltouchdetector_finalize",
+      "src_gfz_scout_touch_detector_balltouchdetector_init",
+      "src_gfz_scout_touch_detector_balltouchdetector_link_previous_event",
+      "src_gfz_scout_touch_detector_balltouchdetector_process_frame",
+      "src_gfz_scout_touch_detector_clamp01",
+      "src_gfz_scout_touch_detector_feet_point",
+      "src_gfz_scout_touch_detector_frameobservation",
+      "src_gfz_scout_touch_detector_playersnapshot",
+      "src_gfz_scout_touch_detector_rationale_40",
+      "tests_test_exporter_and_db",
+      "tests_test_exporter_and_db_py_path",
+      "tests_test_exporter_and_db_sample_doc",
+      "tests_test_exporter_and_db_test_export_and_idempotent_sqlite_ingestion",
+      "tests_test_schema",
+      "tests_test_schema_test_schema_rejects_invalid_jersey_number",
+      "tests_test_schema_test_schema_rejects_invalid_player_role_and_out_of_bounds_coordinates",
+      "tests_test_schema_test_schema_validates_full_tm_football_1_1_document",
+      "tests_test_touch_detector",
+      "tests_test_touch_detector_player",
+      "tests_test_touch_detector_test_dynamic_threshold_scales_with_player_bbox_height",
+      "tests_test_touch_detector_test_single_frame_proximity_does_not_emit_false_positive",
+      "tests_test_touch_detector_test_sustained_contact_emits_single_event_and_links_passes"
+    ],
+    "1": [
+      "collections",
+      "httpx",
+      "pathlib",
+      "re",
+      "src_gfz_scout_analyst",
+      "src_gfz_scout_analyst_build_deterministic_uefa_pro_report",
+      "src_gfz_scout_analyst_build_deterministic_uefa_pro_report_fmt_times",
+      "src_gfz_scout_analyst_call_omniroute_llm",
+      "src_gfz_scout_analyst_generate_tactical_report",
+      "src_gfz_scout_analyst_py_any",
+      "src_gfz_scout_analyst_rationale_114",
+      "src_gfz_scout_analyst_rationale_197",
+      "src_gfz_scout_analyst_rationale_253",
+      "src_gfz_scout_analyst_rationale_35",
+      "src_gfz_scout_analyst_sector_from_x",
+      "src_gfz_scout_analyst_summarize_telemetry",
+      "src_gfz_scout_analyst_validate_report_against_json",
+      "src_gfz_scout_db_ingest_match_json",
+      "src_gfz_scout_db_rationale_54",
+      "src_gfz_scout_exporter",
+      "src_gfz_scout_exporter_export_match_json",
+      "src_gfz_scout_exporter_py_path",
+      "src_gfz_scout_exporter_rationale_9",
+      "src_gfz_scout_pipeline",
+      "src_gfz_scout_pipeline_get_peak_vram_mib",
+      "src_gfz_scout_pipeline_main",
+      "src_gfz_scout_pipeline_pipelineconfig",
+      "src_gfz_scout_pipeline_pipelineresult",
+      "src_gfz_scout_pipeline_rationale_65",
+      "src_gfz_scout_pipeline_run_pipeline",
+      "src_gfz_scout_schema_matchtelemetrydocument",
+      "tests_test_analyst",
+      "tests_test_analyst_doc",
+      "tests_test_analyst_test_deterministic_uefa_pro_report_respects_anti_hallucination_rules",
+      "tests_test_analyst_test_validator_flags_invented_jersey_or_timestamp",
+      "time",
+      "typing"
+    ],
+    "2": [
+      "collections_abc",
+      "dataclasses",
+      "logging",
+      "src_gfz_scout_detector",
+      "src_gfz_scout_detector_build_class_role_map",
+      "src_gfz_scout_detector_detectorbackend",
+      "src_gfz_scout_detector_detectorbackend_detect",
+      "src_gfz_scout_detector_py_ndarray",
+      "src_gfz_scout_detector_py_protocol",
+      "src_gfz_scout_detector_rationale_177",
+      "src_gfz_scout_detector_rationale_294",
+      "src_gfz_scout_detector_rationale_31",
+      "src_gfz_scout_detector_rationale_78",
+      "src_gfz_scout_detector_rawdetection",
+      "src_gfz_scout_detector_rfdetrdetector",
+      "src_gfz_scout_detector_rfdetrdetector_detect",
+      "src_gfz_scout_detector_rfdetrdetector_detect_predict",
+      "src_gfz_scout_detector_rfdetrdetector_fallback_to_cpu",
+      "src_gfz_scout_detector_rfdetrdetector_init",
+      "src_gfz_scout_detector_trackedframe",
+      "src_gfz_scout_detector_trackedperson",
+      "src_gfz_scout_detector_videotracker",
+      "src_gfz_scout_detector_videotracker_init",
+      "src_gfz_scout_detector_videotracker_interpolate_short_ball_gaps",
+      "src_gfz_scout_detector_videotracker_process_frame",
+      "src_gfz_scout_detector_videotracker_select_ball",
+      "src_gfz_scout_detector_videotracker_select_ball_score",
+      "supervision",
+      "tests_test_detector_tracking",
+      "tests_test_detector_tracking_fakedetector",
+      "tests_test_detector_tracking_fakedetector_detect",
+      "tests_test_detector_tracking_fakedetector_init",
+      "tests_test_detector_tracking_py_ndarray",
+      "tests_test_detector_tracking_test_build_class_role_map_handles_1_indexed_coco_and_custom_4_class",
+      "tests_test_detector_tracking_test_video_tracker_supports_frame_stride_and_interpolates_short_ball_gap",
+      "trackers"
+    ],
+    "3": [
+      "src_gfz_scout_jersey_reader",
+      "src_gfz_scout_jersey_reader_callableocrbackend",
+      "src_gfz_scout_jersey_reader_callableocrbackend_init",
+      "src_gfz_scout_jersey_reader_callableocrbackend_read_number",
+      "src_gfz_scout_jersey_reader_jerseyocrbackend",
+      "src_gfz_scout_jersey_reader_jerseyocrbackend_read_number",
+      "src_gfz_scout_jersey_reader_jerseyreadresult",
+      "src_gfz_scout_jersey_reader_nullsafejerseyresolver",
+      "src_gfz_scout_jersey_reader_nullsafejerseyresolver_init",
+      "src_gfz_scout_jersey_reader_nullsafejerseyresolver_resolve_player_identity",
+      "src_gfz_scout_jersey_reader_nullsafejerseyresolver_uncertain",
+      "src_gfz_scout_jersey_reader_py_ndarray",
+      "src_gfz_scout_jersey_reader_py_protocol",
+      "src_gfz_scout_jersey_reader_rationale_20",
+      "src_gfz_scout_jersey_reader_rationale_26",
+      "src_gfz_scout_jersey_reader_rationale_33",
+      "src_gfz_scout_jersey_reader_rationale_43",
+      "src_gfz_scout_jersey_reader_unconfiguredocrbackend",
+      "src_gfz_scout_jersey_reader_unconfiguredocrbackend_read_number",
+      "tests_test_jersey_reader",
+      "tests_test_jersey_reader_dummy_crop",
+      "tests_test_jersey_reader_py_ndarray",
+      "tests_test_jersey_reader_test_conflicting_high_confidence_readings_mark_uncertain",
+      "tests_test_jersey_reader_test_high_confidence_ocr_caches_identity_per_tracker_id",
+      "tests_test_jersey_reader_test_high_confidence_ocr_caches_identity_per_tracker_id_good_reader",
+      "tests_test_jersey_reader_test_low_confidence_or_illegible_ocr_returns_null_and_flag",
+      "tests_test_jersey_reader_test_low_confidence_or_illegible_ocr_returns_null_and_flag_illegible",
+      "tests_test_jersey_reader_test_low_confidence_or_illegible_ocr_returns_null_and_flag_low_conf",
+      "tests_test_jersey_reader_test_unconfigured_ocr_never_guesses_jersey"
+    ],
+    "4": [
+      "numpy",
+      "sklearn_cluster",
+      "src_gfz_scout_team_classifier",
+      "src_gfz_scout_team_classifier_bgr_to_signed_lab",
+      "src_gfz_scout_team_classifier_crop_upper_torso",
+      "src_gfz_scout_team_classifier_estimate_pitch_lab",
+      "src_gfz_scout_team_classifier_extract_torso_lab_feature",
+      "src_gfz_scout_team_classifier_py_ndarray",
+      "src_gfz_scout_team_classifier_rationale_11",
+      "src_gfz_scout_team_classifier_rationale_25",
+      "src_gfz_scout_team_classifier_rationale_39",
+      "src_gfz_scout_team_classifier_rationale_57",
+      "src_gfz_scout_team_classifier_rationale_93",
+      "src_gfz_scout_team_classifier_teamclassifier",
+      "src_gfz_scout_team_classifier_teamclassifier_fit",
+      "src_gfz_scout_team_classifier_teamclassifier_fit_predict_frame",
+      "src_gfz_scout_team_classifier_teamclassifier_init",
+      "src_gfz_scout_team_classifier_teamclassifier_is_fitted",
+      "src_gfz_scout_team_classifier_teamclassifier_predict_feature",
+      "tests_test_team_classifier",
+      "tests_test_team_classifier_make_pitch_with_player",
+      "tests_test_team_classifier_py_ndarray",
+      "tests_test_team_classifier_test_bgr_to_signed_lab_removes_opencv_uint8_offset",
+      "tests_test_team_classifier_test_extract_torso_lab_feature_uses_only_upper_half_and_filters_grass",
+      "tests_test_team_classifier_test_team_classifier_keeps_goalkeeper_separate_from_kmeans_fit",
+      "tests_test_team_classifier_test_team_classifier_separates_two_outfield_teams_and_handles_green_shirt"
+    ],
+    "5": [
+      "argparse",
+      "cv2",
+      "scripts_generate_demo_clip",
+      "scripts_generate_demo_clip_draw_player",
+      "scripts_generate_demo_clip_generate_demo_clip",
+      "scripts_generate_demo_clip_main",
+      "scripts_generate_demo_clip_py_ndarray",
+      "scripts_generate_demo_clip_py_path",
+      "scripts_generate_demo_clip_rationale_1",
+      "tests_test_pipeline_e2e",
+      "tests_test_pipeline_e2e_py_ndarray",
+      "tests_test_pipeline_e2e_py_path",
+      "tests_test_pipeline_e2e_rationale_13",
+      "tests_test_pipeline_e2e_scripteddetector",
+      "tests_test_pipeline_e2e_scripteddetector_detect",
+      "tests_test_pipeline_e2e_scripteddetector_init",
+      "tests_test_pipeline_e2e_test_end_to_end_pipeline_writes_json_sqlite_and_report",
+      "tests_test_pipeline_e2e_write_synthetic_video"
+    ],
+    "6": [
+      "connection",
+      "datetime",
+      "sqlite3",
+      "src_gfz_scout_db",
+      "src_gfz_scout_db_connect",
+      "src_gfz_scout_db_get_touches_by_player",
+      "src_gfz_scout_db_get_uncertain_events",
+      "src_gfz_scout_db_py_any",
+      "src_gfz_scout_db_py_path",
+      "src_gfz_scout_db_rationale_119",
+      "src_gfz_scout_db_rationale_133"
+    ],
+    "7": [
+      "githooks_post_commit",
+      "githooks_post_commit__entry"
+    ],
+    "8": [
+      "scripts_git_auto_sync",
+      "scripts_git_auto_sync_sync_gitrepo"
+    ],
+    "9": [
+      "src_gfz_scout_init",
+      "src_gfz_scout_init_rationale_1"
+    ],
+    "10": [
+      "pkg_gfz_scout"
+    ]
+  },
+  "cohesion": {
+    "0": 0.14793741109530584,
+    "1": 0.11411411411411411,
+    "2": 0.09047619047619047,
+    "3": 0.15270935960591134,
+    "4": 0.16307692307692306,
+    "5": 0.16993464052287582,
+    "6": 0.2909090909090909,
+    "7": 1.0,
+    "8": 1.0,
+    "9": 1.0,
+    "10": 1.0
+  },
+  "gods": [
+    {
+      "id": "src_gfz_scout_pipeline_run_pipeline",
+      "label": "run_pipeline()",
+      "degree": 29
+    },
+    {
+      "id": "src_gfz_scout_schema_matchtelemetrydocument",
+      "label": "MatchTelemetryDocument",
+      "degree": 18
+    },
+    {
+      "id": "src_gfz_scout_schema_qastatus",
+      "label": "QAStatus",
+      "degree": 16
+    },
+    {
+      "id": "src_gfz_scout_touch_detector_balltouchdetector",
+      "label": "BallTouchDetector",
+      "degree": 16
+    },
+    {
+      "id": "src_gfz_scout_schema_footballevent",
+      "label": "FootballEvent",
+      "degree": 13
+    },
+    {
+      "id": "src_gfz_scout_jersey_reader_nullsafejerseyresolver",
+      "label": "NullSafeJerseyResolver",
+      "degree": 12
+    },
+    {
+      "id": "src_gfz_scout_jersey_reader_jerseyreadresult",
+      "label": "JerseyReadResult",
+      "degree": 11
+    },
+    {
+      "id": "src_gfz_scout_team_classifier_teamclassifier",
+      "label": "TeamClassifier",
+      "degree": 11
+    },
+    {
+      "id": "src_gfz_scout_analyst_generate_tactical_report",
+      "label": "generate_tactical_report()",
+      "degree": 10
+    },
+    {
+      "id": "src_gfz_scout_detector_rawdetection",
+      "label": "RawDetection",
+      "degree": 10
+    }
+  ],
+  "surprises": [
+    {
+      "source": "_ScriptedDetector",
+      "target": "RawDetection",
+      "source_files": [
+        "tests/test_pipeline_e2e.py",
+        "src/gfz_scout/detector.py"
+      ],
+      "confidence": "INFERRED",
+      "relation": "uses",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "test_end_to_end_pipeline_writes_json_sqlite_and_report()",
+      "target": "PipelineConfig",
+      "source_files": [
+        "tests/test_pipeline_e2e.py",
+        "src/gfz_scout/pipeline.py"
+      ],
+      "confidence": "INFERRED",
+      "relation": "uses",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "_doc()",
+      "target": "VideoMeta",
+      "source_files": [
+        "tests/test_analyst.py",
+        "src/gfz_scout/schema.py"
+      ],
+      "confidence": "INFERRED",
+      "relation": "uses",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "_doc()",
+      "target": "CoordinateSystem",
+      "source_files": [
+        "tests/test_analyst.py",
+        "src/gfz_scout/schema.py"
+      ],
+      "confidence": "INFERRED",
+      "relation": "uses",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+    },
+    {
+      "source": "_doc()",
+      "target": "Point2D",
+      "source_files": [
+        "tests/test_analyst.py",
+        "src/gfz_scout/schema.py"
+      ],
+      "confidence": "INFERRED",
+      "relation": "uses",
+      "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+    }
+  ],
+  "tokens": {
+    "input": 0,
+    "output": 0
+  }
+}

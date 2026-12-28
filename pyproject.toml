@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "GFZ Fase 1 PoC: offline football computer vision telemetry (tm-football-1.1) and anti-hallucination UEFA Pro tactical analyst."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
 dependencies = [
     "numpy>=1.26",
     "opencv-python-headless>=4.10",
@@ -16,6 +16,7 @@ dependencies = [
     "pydantic>=2.7",
     "httpx>=0.27",
     "supervision>=0.25",
+    "trackers>=2.0",
     "rfdetr>=1.0",
 ]
 

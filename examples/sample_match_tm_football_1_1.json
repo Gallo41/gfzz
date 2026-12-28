@@ -1,0 +1,108 @@
+{
+  "schema_version": "tm-football-1.1",
+  "match_id": "palmeiras_sample_uefa_demo",
+  "video": {
+    "file": "melhores_momentos_demo.mp4",
+    "fps": 30.0
+  },
+  "coordinate_system": {
+    "name": "normalized_image",
+    "origin": "top_left",
+    "x_range": [
+      0.0,
+      1.0
+    ],
+    "y_range": [
+      0.0,
+      1.0
+    ]
+  },
+  "events": [
+    {
+      "event_id": "evt_0001",
+      "frame": 45,
+      "video_time_s": 1.5,
+      "team": "Team_A",
+      "player_jersey": 21,
+      "player_role": "goalkeeper",
+      "event_group": "possession",
+      "sub_event": "pass",
+      "outcome": "complete",
+      "start": {
+        "x": 0.08,
+        "y": 0.5
+      },
+      "related_event_ids": [],
+      "qa": {
+        "reviewed": false,
+        "flag": null
+      }
+    },
+    {
+      "event_id": "evt_0002",
+      "frame": 105,
+      "video_time_s": 3.5,
+      "team": "Team_A",
+      "player_jersey": null,
+      "player_role": "outfield",
+      "event_group": "possession",
+      "sub_event": "pass",
+      "outcome": "complete",
+      "start": {
+        "x": 0.28,
+        "y": 0.38
+      },
+      "related_event_ids": [
+        "evt_0001"
+      ],
+      "qa": {
+        "reviewed": false,
+        "flag": "identity_uncertain"
+      }
+    },
+    {
+      "event_id": "evt_0003",
+      "frame": 165,
+      "video_time_s": 5.5,
+      "team": "Team_A",
+      "player_jersey": 10,
+      "player_role": "outfield",
+      "event_group": "possession",
+      "sub_event": "pass",
+      "outcome": "incomplete",
+      "start": {
+        "x": 0.61,
+        "y": 0.54
+      },
+      "related_event_ids": [
+        "evt_0002"
+      ],
+      "qa": {
+        "reviewed": false,
+        "flag": null
+      }
+    },
+    {
+      "event_id": "evt_0004",
+      "frame": 210,
+      "video_time_s": 7.0,
+      "team": "Team_B",
+      "player_jersey": null,
+      "player_role": "outfield",
+      "event_group": "possession",
+      "sub_event": "touch",
+      "outcome": "complete",
+      "start": {
+        "x": 0.79,
+        "y": 0.41
+      },
+      "related_event_ids": [
+        "evt_0003"
+      ],
+      "qa": {
+        "reviewed": false,
+        "flag": "identity_uncertain"
+      }
+    }
+  ]
+}
