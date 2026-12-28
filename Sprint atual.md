@@ -4,7 +4,7 @@
 - **Repositório**: `https://github.com/Gallo41/gfzz.git`
 - **Data de Início**: 28/12/2026 às 20:15
 - **Data de Conclusão**: Em andamento
-- **Status**: Em andamento (10%)
+- **Status**: Em andamento (20%)
 - **Roteador IA**: OmniRoute (`http://localhost:20128/v1`)
 - **Base de Conhecimento**: Graphify & Obsidian (`docs/obsidian/` + Central do Operador)
 
@@ -18,7 +18,7 @@ Construir o protótipo offline em Python (Fase 1 PoC) para processar clipes `.mp
 ## Checklist de Progresso Obrigatório (Regra dos 10%)
 
 - [x] **10%** - Onboarding Delbor, Git blindado (`.gitignore`), `CONTEXT.md`, Design Spec e Plano TDD
-- [ ] **20%** - Configuração do Obsidian (Vault colaborativo no repo + Ficha/Pesquisa/Bíblia v1 no Operador)
+- [x] **20%** - Configuração do Obsidian (Vault colaborativo no repo + Ficha/Pesquisa/Bíblia v1 no Operador)
 - [ ] **30%** - Ambiente `.venv` CUDA (RTX 3050) + contrato `tm-football-1.1` (`schema.py`) via TDD
 - [ ] **40%** - Separação de times CIE LAB + K-Means (`team_classifier.py`) via TDD
 - [ ] **50%** - Gancho modular de leitura de camisa (`jersey_reader.py`) via TDD
@@ -35,6 +35,7 @@ Construir o protótipo offline em Python (Fase 1 PoC) para processar clipes `.mp
 | % Concluído | Data / Hora | Descrição do Progresso / Entrega Parcial | Arquivos Modificados |
 | :---: | :---: | :--- | :--- |
 | **10%** | 28/12/2026 20:19 | Onboarding Delbor, `git init -b main`, remote `Gallo41/gfzz.git`, `.gitignore` blindado para pesos/vídeos/Obsidian colaborativo, `CONTEXT.md`, Spec e Plano TDD | `.gitignore`, `CONTEXT.md`, `docs/superpowers/`, `Sprint atual.md` |
+| **20%** | 28/12/2026 20:20 | Vault colaborativo Obsidian no repo (`.obsidian/` + `docs/obsidian/`), Ficha Técnica, Pesquisa e Bíblia v1 na Central do Operador | `.obsidian/`, `docs/obsidian/`, `Operador/Projetos/gfzz/`, `Operador/Biblias/gfzz/` |
 
 ---
 *Gerado e sincronizado com a Central do Operador (`C:\Projetos Soft\Operador\Projetos\gfzz\Sprint atual.md`).*

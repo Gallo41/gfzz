@@ -1,0 +1,10 @@
+{
+  "collapse-filter": false,
+  "showArrow": true,
+  "colorGroups": [
+    { "query": "path:CONTEXT OR path:\"01 - Visao\"", "color": { "a": 1, "rgb": 3394611 } },
+    { "query": "path:\"02 - Arquitetura\" OR path:\"04 - Benchmark\"", "color": { "a": 1, "rgb": 371455 } },
+    { "query": "path:\"03 - Quadro\"", "color": { "a": 1, "rgb": 16753920 } },
+    { "query": "path:\"Sprint atual\" OR path:docs/superpowers", "color": { "a": 1, "rgb": 11141375 } }
+  ]
+}
