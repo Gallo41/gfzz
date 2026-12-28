@@ -1,0 +1,91 @@
+# ==========================================
+# Git Ignore - Padrão Delbor
+# ==========================================
+
+# Bancos de Dados Firebird e Dumps Pesados (>100MB)
+*.gdb
+*.GDB
+*.fdb
+*.FDB
+*.ib
+*.IB
+*.bak
+*.BAK
+
+# Bancos de Testes / SQLite Locais
+*.sqlite
+*.sqlite3
+*.db
+tests/tmp/
+
+# Pesos, Checkpoints de IA & Vídeos de Entrada/Saída
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+weights/
+data/videos/
+data/outputs/
+*.mp4
+*.avi
+*.mkv
+*.mov
+
+# Binários e Saídas de Compilação (Delphi / C / Executáveis)
+*.exe
+*.dll
+*.bpl
+*.dcp
+*.dcu
+*.o
+*.obj
+*.~*
+*.identcache
+*.stat
+*.local
+**/Win32/
+**/Win64/
+**/__history/
+
+# Python & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+env/
+venv/
+ENV/
+.pytest_cache/
+
+# Dependências Web & Node / PHP
+node_modules/
+vendor/
+
+# Graphify Caches Locais & Temporários
+graphify-out/cache/
+*.tmp
+*.lock
+
+# Credenciais Locais e Configurações de Ambiente
+.env
+.env.*
+!.env.example
+Configura.ini
+!Configura.ini.example
+
+# Arquivos do Sistema Operacional e IDEs
+Thumbs.db
+[Dd]esktop.ini
+.DS_Store
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.obsidian/*
+!.obsidian/app.json
+!.obsidian/appearance.json
+!.obsidian/graph.json
+!.obsidian/templates.json

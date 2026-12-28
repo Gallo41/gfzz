@@ -1,0 +1,14 @@
+#!/bin/sh
+# =======================================================
+# Git Hook: post-commit
+# Sincroniza automaticamente qualquer commit para o GitHub
+# =======================================================
+
+echo ""
+echo "[Git Hook Delbor] Commit detectado! Enviando alterações automaticamente para o GitHub..."
+git push origin HEAD --quiet 2>/dev/null || git push origin HEAD
+if [ $? -eq 0 ]; then
+    echo "[Git Hook Delbor] Push automático concluído com sucesso!"
+else
+    echo "[Git Hook Delbor] Aviso: Não foi possível realizar o push automático neste momento. Verifique sua conexão e o remote configurado."
+fi
