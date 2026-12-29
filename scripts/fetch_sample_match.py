@@ -92,7 +92,7 @@ def main() -> int:
         output_annotated_video=outputs_dir / f"{args.match_id}_annotated.mp4",
         frame_stride=args.frame_stride,
         confidence_threshold=0.35,
-        ball_confidence_threshold=0.20,
+        ball_confidence_threshold=0.13,
         min_consecutive_frames=3,
         use_fp16=True,
     )

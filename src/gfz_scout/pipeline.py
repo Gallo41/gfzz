@@ -31,7 +31,7 @@ class PipelineConfig:
     weights_path: str | None = None
     frame_stride: int = 1
     confidence_threshold: float = 0.35
-    ball_confidence_threshold: float = 0.20
+    ball_confidence_threshold: float = 0.13
     min_consecutive_frames: int = 3
     use_fp16: bool = True
     force_cpu: bool = False
