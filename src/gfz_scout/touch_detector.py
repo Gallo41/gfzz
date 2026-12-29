@@ -309,10 +309,11 @@ class BallTouchDetector:
 
             is_touch = False
             if has_departure and not has_arrival:
-                # Ball started occluded/stationary at player's feet and launched consistently
+                # Ball started occluded/stationary at player's feet (or jumped from a prior false positive) and launched
                 prev_occluded = (
                     b_pos == 0
                     or (obs.frame_idx - self._history[ball_indices[b_pos - 1]].frame_idx) >= 2
+                    or not _step_ok(ball_indices[b_pos - 1], h_idx)[0]
                     or _foot_zone_distance(_bxy(ball_indices[b_pos - 1]), best_p.bbox)
                     <= self.distance_threshold_px(best_p.bbox) * 1.35
                 )
@@ -323,6 +324,7 @@ class BallTouchDetector:
                 next_occluded_or_slow = (
                     b_pos == len(ball_indices) - 1
                     or (self._history[ball_indices[b_pos + 1]].frame_idx - obs.frame_idx) >= 2
+                    or not _step_ok(h_idx, ball_indices[b_pos + 1])[0]
                     or _foot_zone_distance(_bxy(ball_indices[b_pos + 1]), best_p.bbox)
                     <= self.distance_threshold_px(best_p.bbox) * 1.35
                 )
