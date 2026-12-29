@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,7 @@ from gfz_scout.jersey_reader import NullSafeJerseyResolver
 from gfz_scout.schema import CoordinateSystem, MatchTelemetryDocument, VideoMeta
 from gfz_scout.team_classifier import TeamClassifier, crop_upper_torso
 from gfz_scout.touch_detector import BallTouchDetector, FrameObservation, PlayerSnapshot
+from gfz_scout.visualizer import render_annotated_video
 
 
 @dataclass
@@ -25,9 +27,11 @@ class PipelineConfig:
     output_json: Path
     db_path: Path = Path("palmeiras_scout.db")
     output_report: Path | None = None
+    output_annotated_video: Path | None = None
     weights_path: str | None = None
     frame_stride: int = 1
     confidence_threshold: float = 0.35
+    ball_confidence_threshold: float = 0.20
     min_consecutive_frames: int = 3
     use_fp16: bool = True
     force_cpu: bool = False
@@ -44,6 +48,7 @@ class PipelineResult:
     json_path: Path
     db_path: Path
     report_path: Path | None
+    annotated_video_path: Path | None = None
 
 
 def _get_peak_vram_mib() -> float | None:
@@ -75,6 +80,7 @@ def run_pipeline(
         detector = RFDETRDetector(
             weights_path=cfg.weights_path,
             confidence_threshold=cfg.confidence_threshold,
+            ball_confidence_threshold=cfg.ball_confidence_threshold,
             use_fp16=cfg.use_fp16,
             force_cpu=cfg.force_cpu,
         )
@@ -142,6 +148,7 @@ def run_pipeline(
         event_id_prefix=f"{cfg.match_id}_evt",
     )
 
+    jersey_by_track: dict[int, int | None] = {}
     for tf in tracked_frames:
         snapshots: list[PlayerSnapshot] = []
         for p in tf.persons:
@@ -154,6 +161,7 @@ def run_pipeline(
                 tracker_id=p.tracker_id,
                 torso_crop=torso_crops_by_track.get(p.tracker_id),
             )
+            jersey_by_track[p.tracker_id] = jersey
             snapshots.append(
                 PlayerSnapshot(
                     tracker_id=p.tracker_id,
@@ -170,6 +178,19 @@ def run_pipeline(
 
     events = touch_detector.finalize()
     elapsed_s = max(1e-6, time.perf_counter() - t_start)
+
+    annotated_video_path: Path | None = None
+    if cfg.output_annotated_video is not None:
+        annotated_video_path = render_annotated_video(
+            source_video=cfg.video_path,
+            output_video=cfg.output_annotated_video,
+            tracked_frames=tracked_frames,
+            team_by_track=team_by_track,
+            role_by_track=role_by_track,
+            jersey_by_track=jersey_by_track,
+            events=events,
+            fps=fps,
+        )
 
     doc = MatchTelemetryDocument(
         match_id=cfg.match_id,
@@ -198,11 +219,17 @@ def run_pipeline(
         "frame_stride": cfg.frame_stride,
         "frames_total": frame_idx,
         "frames_detector_ran": frames_detector_ran,
+        "duration_s": round(frame_idx / fps, 3) if fps > 0 else 0.0,
         "elapsed_s": round(elapsed_s, 3),
         "effective_fps": round(frame_idx / elapsed_s, 2),
         "peak_vram_mib": _get_peak_vram_mib(),
         "events_count": len(events),
+        "persons_tracked": len(team_by_track),
+        "ball_detected_frames": sum(1 for tf in tracked_frames if tf.ball_bbox is not None),
     }
+
+    metrics_path = json_path.with_name(f"{cfg.match_id}.metrics.json")
+    metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
     return PipelineResult(
         document=doc,
@@ -211,6 +238,7 @@ def run_pipeline(
         json_path=json_path,
         db_path=cfg.db_path,
         report_path=report_path,
+        annotated_video_path=annotated_video_path,
     )
 
 

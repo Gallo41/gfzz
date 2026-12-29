@@ -141,3 +141,68 @@ def get_uncertain_events(db_path: str | Path = "palmeiras_scout.db") -> list[dic
             """
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def list_matches(db_path: str | Path = "palmeiras_scout.db") -> list[dict[str, Any]]:
+    """Return summary metadata for all ingested matches ordered newest first."""
+    with _connect(db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT
+                m.match_id,
+                m.schema_version,
+                m.video_file,
+                m.video_fps,
+                m.ingested_at,
+                COUNT(e.event_id) AS events_count,
+                SUM(CASE WHEN e.qa_flag = 'identity_uncertain' OR e.player_jersey IS NULL THEN 1 ELSE 0 END) AS uncertain_count
+            FROM matches m
+            LEFT JOIN events e ON e.match_id = m.match_id
+            GROUP BY m.match_id
+            ORDER BY m.ingested_at DESC
+            """
+        ).fetchall()
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        item = dict(r)
+        item["events_count"] = int(item["events_count"] or 0)
+        item["uncertain_count"] = int(item["uncertain_count"] or 0)
+        out.append(item)
+    return out
+
+
+def update_event_qa(
+    db_path: str | Path,
+    match_id: str,
+    event_id: str,
+    player_jersey: int | None,
+    team: str | None = None,
+    reviewed: bool = True,
+) -> dict[str, Any] | None:
+    """Persist a human QA review decision for a single event in SQLite."""
+    qa_flag = None if player_jersey is not None else "identity_uncertain"
+    with _connect(db_path) as conn:
+        existing = conn.execute(
+            "SELECT * FROM events WHERE match_id = ? AND event_id = ?",
+            (match_id, event_id),
+        ).fetchone()
+        if existing is None:
+            return None
+        new_team = team if team is not None else existing["team"]
+        conn.execute(
+            """
+            UPDATE events
+            SET player_jersey = ?,
+                team = ?,
+                qa_reviewed = ?,
+                qa_flag = ?
+            WHERE match_id = ? AND event_id = ?
+            """,
+            (player_jersey, new_team, 1 if reviewed else 0, qa_flag, match_id, event_id),
+        )
+        conn.commit()
+        updated = conn.execute(
+            "SELECT * FROM events WHERE match_id = ? AND event_id = ?",
+            (match_id, event_id),
+        ).fetchone()
+    return dict(updated) if updated is not None else None

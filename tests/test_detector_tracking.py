@@ -12,6 +12,12 @@ def test_build_class_role_map_handles_1_indexed_coco_and_custom_4_class():
     custom_map = build_class_role_map({0: "player", 1: "goalkeeper", 2: "referee", 3: "ball"})
     assert custom_map == {0: "player", 1: "goalkeeper", 2: "referee", 3: "ball"}
 
+    # rfdetr 1.14.x exposes 80-element COCO list while emitting COCO-91 IDs (1=person, 37=sports ball)
+    coco80 = [f"cls_{i}" for i in range(80)]
+    coco80[0] = "person"
+    coco80[32] = "sports ball"
+    assert build_class_role_map(coco80) == {1: "player", 37: "ball"}
+
 
 class _FakeDetector:
     def __init__(self, script: dict[int, list[RawDetection]]):

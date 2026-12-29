@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #0b0e11;
+  --bg-surface: #12161b;
+  --bg-elevated: #171c23;
+  --border-subtle: #1f2630;
+  --border-strong: #2d3746;
+  --text-primary: #e6ecf2;
+  --text-secondary: #9aa7b8;
+  --text-muted: #6f7c8d;
+  --accent-team-a: #22c55e;
+  --accent-team-b: #38bdf8;
+  --accent-gk: #facc15;
+  --accent-warn: #f59e0b;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle dark scrollbars matching the analysis-room palette */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3340 #0b0e11;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #0b0e11;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #2a3340;
+  border-radius: 9999px;
+  border: 2px solid #0b0e11;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #3a4657;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -33,16 +33,23 @@ def build_class_role_map(class_names: Mapping[int, str] | Sequence[str]) -> dict
     Avoids hardcoding COCO 0-indexed vs 1-indexed numeric IDs by matching normalized
     class names for both standard COCO weights and custom 4-class football models.
     """
-    items = (
-        class_names.items()
-        if isinstance(class_names, Mapping)
-        else enumerate(class_names)
-    )
+    if isinstance(class_names, Mapping):
+        items = class_names.items()
+        is_coco_list = False
+    else:
+        raw_list = list(class_names)
+        items = list(enumerate(raw_list))
+        norm_set = {str(n).strip().lower() for n in raw_list}
+        is_coco_list = "person" in norm_set and "sports ball" in norm_set and len(raw_list) == 80
     role_map: dict[int, str] = {}
     for cls_id, raw_name in items:
         normalized = str(raw_name).strip().lower()
         if normalized in _ROLE_ALIASES:
             role_map[int(cls_id)] = _ROLE_ALIASES[normalized]
+    # rfdetr 1.14.x exposes an 80-item list for `class_names` while `predict()` emits
+    # 91-category 1-indexed COCO IDs (1="person", 37="sports ball").
+    if is_coco_list:
+        role_map = {1: "player", 37: "ball"}
     return role_map
 
 
@@ -81,7 +88,8 @@ class RFDETRDetector:
         self,
         weights_path: str | None = None,
         confidence_threshold: float = 0.35,
-        resolution: int = 512,
+        ball_confidence_threshold: float = 0.20,
+        resolution: int = 640,
         use_fp16: bool = True,
         force_cpu: bool = False,
     ) -> None:
@@ -90,6 +98,7 @@ class RFDETRDetector:
 
         self._torch = torch
         self.confidence_threshold = confidence_threshold
+        self.ball_confidence_threshold = ball_confidence_threshold
         self.resolution = resolution
         self.fp16_enabled = False
         self.device_used = "cpu"
@@ -131,18 +140,21 @@ class RFDETRDetector:
         torch = self._torch
         frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
 
+        frame_h, frame_w = frame_bgr.shape[:2]
+        min_thresh = min(self.confidence_threshold, self.ball_confidence_threshold)
+
         def _predict() -> sv.Detections:
             with torch.inference_mode():
                 if self.device_used == "cuda" and self.fp16_enabled:
                     with torch.autocast("cuda", dtype=torch.float16):
                         return self._model.predict(
                             frame_rgb,
-                            threshold=self.confidence_threshold,
+                            threshold=min_thresh,
                             shape=(self.resolution, self.resolution),
                         )
                 return self._model.predict(
                     frame_rgb,
-                    threshold=self.confidence_threshold,
+                    threshold=min_thresh,
                     shape=(self.resolution, self.resolution),
                 )
 
@@ -159,14 +171,33 @@ class RFDETRDetector:
         results: list[RawDetection] = []
         class_ids = detections.class_id if detections.class_id is not None else []
         confs = detections.confidence if detections.confidence is not None else []
-        for bbox, cls_id, conf in zip(detections.xyxy, class_ids, confs):
-            role = self.role_map.get(int(cls_id))
+        class_names_data = (
+            detections.data.get("class_name")
+            if isinstance(getattr(detections, "data", None), dict)
+            else None
+        )
+        for idx, (bbox, cls_id, conf) in enumerate(zip(detections.xyxy, class_ids, confs)):
+            role: str | None = None
+            if class_names_data is not None and idx < len(class_names_data):
+                role = _ROLE_ALIASES.get(str(class_names_data[idx]).strip().lower())
             if role is None:
+                role = self.role_map.get(int(cls_id))
+            if role is None:
+                continue
+            conf_f = float(conf)
+            x1, y1, x2, y2 = float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3])
+            if role == "ball":
+                if conf_f < self.ball_confidence_threshold:
+                    continue
+                bw, bh = x2 - x1, y2 - y1
+                if bw >= 0.08 * frame_w or bh >= 0.12 * frame_h:
+                    continue
+            elif conf_f < self.confidence_threshold:
                 continue
             results.append(
                 RawDetection(
-                    bbox=(float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3])),
-                    confidence=float(conf),
+                    bbox=(x1, y1, x2, y2),
+                    confidence=conf_f,
                     role=role,
                 )
             )
