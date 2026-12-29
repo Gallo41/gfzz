@@ -75,7 +75,7 @@ def relink_events(
                 sub_event = "pass"
                 outcome = "complete" if same_team else "incomplete"
         else:
-            if sub_event == "pass" and idx == len(ordered) - 1 and len(ordered) == 1:
+            if sub_event == "pass":
                 sub_event = "touch"
                 outcome = "complete"
         result.append(

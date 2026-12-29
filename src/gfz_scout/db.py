@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from gfz_scout.schema import MatchTelemetryDocument
 
@@ -40,14 +41,18 @@ CREATE TABLE IF NOT EXISTS events (
 """
 
 
-def _connect(db_path: str | Path) -> sqlite3.Connection:
+@contextmanager
+def _connect(db_path: str | Path) -> Iterator[sqlite3.Connection]:
     target = Path(db_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(target))
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    conn.executescript(SCHEMA_SQL)
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
+        conn.executescript(SCHEMA_SQL)
+        yield conn
+    finally:
+        conn.close()
 
 
 def ingest_match_json(json_path: str | Path, db_path: str | Path = "palmeiras_scout.db") -> int:

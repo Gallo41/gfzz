@@ -3,7 +3,7 @@
 - **Projeto**: `gfzz` (GFZ — Análise Tática de Futebol com IA)
 - **Repositório**: `https://github.com/Gallo41/gfzz.git`
 - **Data de Início (Sprint 3)**: 29/12/2026 às 19:05
-- **Status**: Em Execução — Prioridade Máxima (40% concluído)
+- **Status**: Em Execução — Prioridade Máxima (50% concluído)
 - **Roteador IA**: OmniRoute (`http://localhost:20128/v1`)
 - **Base de Conhecimento**: Graphify & Obsidian (`docs/obsidian/` + Central do Operador)
 
@@ -34,7 +34,7 @@ Resolver a subcontagem de toques em vídeos reais de transmissão (`1080p`) comb
 - [x] **20%** - Filtro cinemático de bola (anti-spike) e interpolação de jogadores em `detector.py` via TDD
 - [x] **30%** - Zona elíptica pé-bola, tolerância a oclusão curta e detecção cinemática de passe rápido em `touch_detector.py` via TDD
 - [x] **40%** - Calibração dos limiares do pipeline (`pipeline.py`, `web.py`, `fetch_sample_match.py`) validada no clipe real 1080p
-- [ ] **50%** - Persistência SQLite de adição/remoção de eventos + re-encadeamento de passes e dataset `training_feedback.jsonl` via TDD
+- [x] **50%** - Persistência SQLite de adição/remoção de eventos + re-encadeamento de passes e dataset `training_feedback.jsonl` via TDD
 - [ ] **60%** - Aprendizado *few-shot* com exemplos humanos revisados no Analista Tático LLM (`analyst.py`) via TDD
 - [ ] **70%** - Endpoints FastAPI (`POST/DELETE` eventos + `GET /api/training/summary` e export `.jsonl`) em `web.py` via TDD
 - [ ] **80%** - UI "Ensinar o Sistema" no GFZ Scout Studio (`+ Marcar Toque Aqui` / clique no vídeo / atalho `T`, excluir falso positivo e memória de treino)
@@ -53,6 +53,7 @@ Resolver a subcontagem de toques em vídeos reais de transmissão (`1080p`) comb
 | **S3-20%** | 29/12/2026 19:21 | Filtro cinemático de bola (`_select_ball` + `_filter_ball_spikes`) e interpolação de bboxes de jogadores em frames de stride (`4/4` testes) | `src/gfz_scout/detector.py`, `tests/test_detector_tracking.py` |
 | **S3-30%** | 29/12/2026 20:45 | Zona de passada dos pés, tolerância a oclusão curta pela chuteira, `relink_events` e confirmação cinemática de passes/recepções de 1-2 frames (`7/7` testes) | `src/gfz_scout/touch_detector.py`, `tests/test_touch_detector.py` |
 | **S3-40%** | 29/12/2026 20:53 | Calibração `ball_confidence_threshold=0.13` validada no clipe real 1080p (`118 -> 143/200` frames com bola, múltiplos toques reais em `stride=1` e `stride=2`) | `src/gfz_scout/pipeline.py`, `scripts/fetch_sample_match.py`, `src/gfz_scout/touch_detector.py` |
+| **S3-50%** | 29/12/2026 20:56 | Módulo `training_feedback.py` (`add_manual_touch_event`, `delete_touch_event`, dataset `.jsonl`, calibração adaptativa e `build_few_shot_examples`) + fechamento limpo de handles SQLite (`9/9` testes) | `src/gfz_scout/training_feedback.py`, `src/gfz_scout/db.py`, `tests/test_training_feedback.py` |
 
 ---
 *Gerado e sincronizado com a Central do Operador (`C:\Projetos Soft\Operador\Projetos\gfzz\Sprint atual.md`).*
