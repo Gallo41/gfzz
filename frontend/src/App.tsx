@@ -9,6 +9,7 @@ import {
   Download,
   FileText,
   Gauge,
+  Globe,
   ListChecks,
   Loader2,
   Pause,
@@ -33,7 +34,7 @@ import type {
   PlayerStatRow,
 } from "./types";
 
-type RightTab = "events" | "report" | "stats";
+type RightTab = "events" | "report" | "report-uf" | "stats";
 type EventFilter = "all" | "uncertain" | "Team_A" | "Team_B";
 type IngestMode = "demo" | "upload" | "youtube";
 
@@ -75,7 +76,7 @@ export function App() {
   const [uploadMatchId, setUploadMatchId] = useState("meu_clipe_01");
   const [ytUrl, setYtUrl] = useState("");
   const [ytStart, setYtStart] = useState("0");
-  const [ytDuration, setYtDuration] = useState("8");
+  const [ytDuration, setYtDuration] = useState("15");
   const [processingJob, setProcessingJob] = useState(false);
 
   const loadStats = useCallback(async () => {
@@ -251,6 +252,7 @@ export function App() {
           },
           summary: data.summary,
           report: data.report,
+          report_user_friendly: data.report_user_friendly ?? prev.report_user_friendly,
         };
       });
       await loadStats();
@@ -287,6 +289,30 @@ export function App() {
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Erro ao regerar relatório.");
+    } finally {
+      setRegeneratingReport(false);
+    }
+  };
+
+  const handleRegenerateReportUF = async (useLlm: boolean) => {
+    if (!detail) return;
+    setRegeneratingReport(true);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch(`/api/matches/${encodeURIComponent(detail.match_id)}/report/user-friendly`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ use_llm: useLlm }),
+      });
+      if (!res.ok) throw new Error("Falha ao gerar relatório para usuário.");
+      const data = await res.json();
+      setDetail((prev) => (prev ? { ...prev, report_user_friendly: data.report } : prev));
+      setNoticeMsg(
+        "Resumo para usuário gerado e atualizado na visualização."
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Erro ao gerar relatório para usuário.");
     } finally {
       setRegeneratingReport(false);
     }
@@ -343,7 +369,7 @@ export function App() {
       setShowIngest(false);
       await loadMatches(result.match_id);
       setNoticeMsg(
-        `Análise concluída (${result.metrics.effective_fps ?? 0} FPS · ${result.metrics.events_count ?? 0} toque(s)).`
+        `Análise concluída (${result.metrics.effective_fps ?? 0} FPS · ${result.metrics.events_count ?? 0} toque(s) · ${result.metrics.duration_s ?? 0}s de vídeo).`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Erro ao processar vídeo.");
@@ -548,7 +574,7 @@ export function App() {
                 </div>
               )}
 
-              {ingestMode === "youtube" && (
+                  {ingestMode === "youtube" && (
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <div className="md:col-span-2 space-y-1">
                     <label htmlFor="yt-url" className="text-xs text-[#9AA7B8]">
@@ -577,7 +603,7 @@ export function App() {
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="yt-duration" className="text-xs text-[#9AA7B8]">
-                      Duração (máx. 15s)
+                      Duração (máx. 15s, sistema processa até 15s)
                     </label>
                     <Input
                       id="yt-duration"
@@ -587,6 +613,7 @@ export function App() {
                       value={ytDuration}
                       onChange={(e) => setYtDuration(e.target.value)}
                     />
+                    <p className="text-xs text-[#6F7C8D] ml-2">Limite: 15s para processamento</p>
                   </div>
                 </div>
               )}
@@ -891,11 +918,12 @@ export function App() {
             {/* Right column: Analyst Panel */}
             <aside className="lg:col-span-5 xl:col-span-4 rounded-xl bg-[#12161B] border border-[#1F2630] flex flex-col lg:max-h-[calc(100vh-5.5rem)] lg:sticky lg:top-[4.5rem]">
               {/* Tabs header */}
-              <div className="p-2 border-b border-[#1F2630] grid grid-cols-3 gap-1">
+              <div className="p-2 border-b border-[#1F2630] grid grid-cols-2 sm:grid-cols-4 gap-1">
                 {(
                   [
                     { id: "events", label: "Eventos & QA", icon: ListChecks, badge: uncertainCount },
                     { id: "report", label: "UEFA Pro", icon: FileText, badge: 0 },
+                    { id: "report-uf", label: "Resumo", icon: Globe, badge: 0 },
                     { id: "stats", label: "SQLite", icon: Database, badge: 0 },
                   ] as const
                 ).map((tab) => {
@@ -1122,6 +1150,39 @@ export function App() {
                     <div className="rounded-lg bg-[#0E1216] border border-[#1F2630] p-3.5">
                       <TacticalReportView
                         markdown={detail.report}
+                        onSeekTimestamp={seekTo}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {rightTab === "report-uf" && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={regeneratingReport}
+                        onClick={() => void handleRegenerateReportUF(false)}
+                      >
+                        <RefreshCw
+                          className={cn("h-3.5 w-3.5", regeneratingReport && "animate-spin")}
+                          aria-hidden="true"
+                        />
+                        Atualizar Determinístico
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={regeneratingReport}
+                        onClick={() => void handleRegenerateReportUF(true)}
+                      >
+                        Gerar Resumo Para Usuário
+                      </Button>
+                    </div>
+                    <div className="rounded-lg bg-[#0E1216] border border-[#1F2630] p-3.5">
+                      <TacticalReportView
+                        markdown={detail.report_user_friendly ?? ""}
                         onSeekTimestamp={seekTo}
                       />
                     </div>

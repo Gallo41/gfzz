@@ -67,3 +67,49 @@ def test_video_tracker_supports_frame_stride_and_interpolates_short_ball_gap():
     assert frames[3].ball_bbox is not None
     assert frames[6].ball_bbox is not None
     assert frames[1].ball_bbox is not None
+
+
+def test_video_tracker_rejects_impossible_ball_jump_and_interpolates_true_trajectory():
+    script = {
+        0: [
+            RawDetection(bbox=(834, 704, 846, 716), confidence=0.60, role="ball"),
+        ],
+        2: [
+            # Real ball occluded by foot; false positive appears 780px away on sideline
+            RawDetection(bbox=(1616, 744, 1628, 756), confidence=0.42, role="ball"),
+        ],
+        4: [
+            RawDetection(bbox=(824, 709, 836, 721), confidence=0.55, role="ball"),
+        ],
+    }
+    backend = _FakeDetector(script)
+    tracker = VideoTracker(detector=backend, frame_stride=2, max_ball_gap=3)
+    dummy = np.zeros((1080, 1920, 3), dtype=np.uint8)
+
+    frames = [tracker.process_frame(dummy, i) for i in range(5)]
+    frames = tracker.interpolate_short_ball_gaps(frames)
+
+    # Frame 2 must NOT jump to x~1622; it must stay interpolated near x~835
+    assert frames[2].ball_bbox is not None
+    cx2 = (frames[2].ball_bbox[0] + frames[2].ball_bbox[2]) * 0.5
+    assert 825.0 <= cx2 <= 845.0
+
+
+def test_video_tracker_interpolates_person_bboxes_across_stride_frames():
+    script = {
+        0: [RawDetection(bbox=(100, 100, 140, 200), confidence=0.92, role="player")],
+        2: [RawDetection(bbox=(120, 100, 160, 200), confidence=0.93, role="player")],
+        4: [RawDetection(bbox=(140, 100, 180, 200), confidence=0.94, role="player")],
+    }
+    backend = _FakeDetector(script)
+    tracker = VideoTracker(detector=backend, frame_stride=2, max_ball_gap=2)
+    dummy = np.zeros((360, 640, 3), dtype=np.uint8)
+
+    frames = [tracker.process_frame(dummy, i) for i in range(5)]
+    frames = tracker.interpolate_short_ball_gaps(frames)
+
+    assert len(frames[3].persons) == 1
+    p3 = frames[3].persons[0]
+    assert abs(p3.bbox[0] - 130.0) <= 2.0
+    assert abs(p3.bbox[2] - 170.0) <= 2.0
+

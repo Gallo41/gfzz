@@ -13,7 +13,11 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from gfz_scout.analyst import generate_tactical_report, summarize_telemetry
+from gfz_scout.analyst import (
+    build_user_friendly_report,
+    generate_tactical_report,
+    summarize_telemetry,
+)
 from gfz_scout.db import get_touches_by_player, list_matches, update_event_qa
 from gfz_scout.detector import DetectorBackend, RFDETRDetector
 from gfz_scout.exporter import export_match_json
@@ -41,6 +45,11 @@ class EventQAPatch(BaseModel):
 class ReportRequest(BaseModel):
     use_llm: bool = False
     model: str = "auto"
+
+
+class UserFriendlyReportRequest(BaseModel):
+    """Request for a natural-language, user-friendly report (translated for final users)."""
+    pass
 
 
 class DemoReprocessRequest(BaseModel):
@@ -133,6 +142,12 @@ def create_app(
             return report_path.read_text(encoding="utf-8")
         return generate_tactical_report(doc, use_llm=False)
 
+    def _load_or_build_uf_report(match_id: str, doc: MatchTelemetryDocument) -> str:
+        report_path = outputs_dir / f"{match_id}_report_user_friendly.md"
+        if report_path.exists():
+            return report_path.read_text(encoding="utf-8")
+        return build_user_friendly_report(doc)
+
     def _media_urls(match_id: str, video_file: str) -> dict[str, str | None]:
         orig_path = videos_dir / video_file
         ann_path = outputs_dir / f"{match_id}_annotated.mp4"
@@ -145,6 +160,7 @@ def create_app(
         doc = _load_doc(match_id)
         metrics = _load_metrics(match_id)
         report = _load_or_build_report(match_id, doc)
+        report_uf = _load_or_build_uf_report(match_id, doc)
         urls = _media_urls(match_id, doc.video.file)
         return {
             "match_id": match_id,
@@ -152,6 +168,7 @@ def create_app(
             "summary": summarize_telemetry(doc),
             "metrics": metrics,
             "report": report,
+            "report_user_friendly": report_uf,
             **urls,
         }
 
@@ -228,11 +245,14 @@ def create_app(
 
         report = generate_tactical_report(updated_doc, use_llm=False)
         (outputs_dir / f"{match_id}_report.md").write_text(report, encoding="utf-8")
+        report_uf = build_user_friendly_report(updated_doc)
+        (outputs_dir / f"{match_id}_report_user_friendly.md").write_text(report_uf, encoding="utf-8")
 
         return {
             "event": updated_event.model_dump(),
             "summary": summarize_telemetry(updated_doc),
             "report": report,
+            "report_user_friendly": report_uf,
         }
 
     @app.post("/api/matches/{match_id}/report")
@@ -240,6 +260,14 @@ def create_app(
         doc = _load_doc(match_id)
         report = generate_tactical_report(doc, use_llm=body.use_llm, model=body.model)
         (outputs_dir / f"{match_id}_report.md").write_text(report, encoding="utf-8")
+        return {"match_id": match_id, "report": report, "summary": summarize_telemetry(doc)}
+
+
+    @app.post("/api/matches/{match_id}/report/user-friendly")
+    def api_user_friendly_report(match_id: str) -> dict[str, Any]:
+        doc = _load_doc(match_id)
+        report = build_user_friendly_report(doc)
+        (outputs_dir / f"{match_id}_report_user_friendly.md").write_text(report, encoding="utf-8")
         return {"match_id": match_id, "report": report, "summary": summarize_telemetry(doc)}
 
     @app.get("/api/stats/players")

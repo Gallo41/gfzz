@@ -23,6 +23,22 @@ UEFA_PRO_SYSTEM_PROMPT = (
 )
 
 
+USER_FRIENDLY_SYSTEM_PROMPT = (
+    "Você é um comentarista esportivo amigável e explicativo para torcedores de futebol. "
+    "Sua tarefa é transformar os dados estruturados de telemetria em um texto natural, "
+    "acessível e envolvente para um torcedor final, sem perder a precisão dos fatos. "
+    "Use linguagem simples, evite jargões técnicos excessivos e foque no que aconteceu "
+    "de forma clara e agradável. Contexto: este dados vêm de um sistema de visão computacional "
+    "que rastreia jogadores e a bola em vídeos de futebol. Se houver incerteza sobre a identidade "
+    "do jogador, indique isso de forma clara mas educada. Estruture o texto com: "
+    "1. Um parágrafo inicial de contexto geral (quem atacou mais, quantidade de lances, etc.). "
+    "2. Um resumo dos momentos mais importantes (lances de perigo, gols, participações). "
+    "3. Informações sobre o desempenho por setor do campo. "
+    "4. Um aparte sobre quaisquer lacunas de dados (identidades incertas). "
+    "Mantenha-o conciso (~200-300 palavras no total)."
+)
+
+
 def _sector_from_x(x: float) -> str:
     if x < 0.33:
         return "terço defensivo (x < 0.33)"
@@ -263,3 +279,136 @@ def generate_tactical_report(
             if all(h in candidate for h in required_headers):
                 return candidate
     return build_deterministic_uefa_pro_report(doc)
+
+
+
+
+def build_user_friendly_report(doc: MatchTelemetryDocument) -> str:
+    """Generate a natural-language, user-friendly report translated for final users."""
+    summary = summarize_telemetry(doc)
+    totals = summary["totals"]
+    teams = summary["teams"]
+    sectors = summary["sectors"]
+    uncertain = summary["uncertain"]
+
+    lines: list[str] = []
+
+    # Identify the most active team and key players
+    active_teams = []
+    for team_name, data in teams.items():
+        total_touches = int(data["touches"])
+        uncertain_cnt = data["uncertain_touches"]
+        active_teams.append((team_name, total_touches, uncertain_cnt))
+
+    # Build a narrative
+    # Initial context paragraph
+    if totals["events"] > 0:
+        total_shots = totals["shots"]
+        total_goals = totals["goals"]
+        total_passes = totals["passes_complete"] + totals["passes_incomplete"]
+
+        # Determine who had more touches
+        if len(active_teams) >= 2:
+            top_team = max(active_teams, key=lambda t: t[1])
+            top_team_name = top_team[0]
+            top_team_touches = top_team[1]
+        else:
+            top_team_name = active_teams[0][0] if active_teams else "times"
+            top_team_touches = active_teams[0][1] if active_teams else 0
+
+        # Count total uncertain
+        total_uncertain = totals["uncertain_events"]
+
+        initial = (
+            f"Nesta análise, o sistema detectou {totals['events']} eventos de toque ao longo do vídeo. "
+        )
+        if total_goals > 0:
+            initial += f"Houve {total_goals} finalização(ões) que resultaram em gol. "
+        if total_shots > 0:
+            initial += f"Foram registradas {total_shots} finalizações no total. "
+        initial += (
+            f"O time com mais participações foi o {top_team_name} com {top_team_touches} evento(s). "
+        )
+        if total_uncertain > 0:
+            initial += (
+                f"{total_uncertain} evento(s) tiveram autoria não confirmada individualmente. "
+            )
+        initial += "A seguir, os momentos mais destacados:"
+        lines.append(initial)
+    else:
+        lines.append(
+            "Nenhum evento de toque foi detectado neste clipe de vídeo."
+        )
+
+    # Key moments summary - collect events with interesting sub_events
+    important_events: list[dict[str, Any]] = []
+    for evt in doc.events:
+        sub = evt.sub_event.lower()
+        if sub in {"shot", "goal", "pass"}:
+            important_events.append(evt)
+
+    if important_events:
+        # Sort by significance: goals first, then shots, then passes
+        def significance(evt: Any) -> int:
+            sub = evt.sub_event.lower()
+            if sub == "goal" or evt.outcome.lower() == "goal":
+                return 3
+            if sub == "shot" or (sub == "finalizacao" and evt.outcome.lower() != "goal"):
+                return 2
+            if sub == "pass":
+                return 1
+            return 0
+
+        important_events.sort(key=significance, reverse=True)
+
+        lines.append("\nMomentos-chave:")
+        for evt in important_events[:10]:  # top 10
+            author = (
+                f"camisa {evt.player_jersey}"
+                if evt.player_jersey is not None
+                else "um jogador (identidade incerta)"
+            )
+            time_str = f"{evt.video_time_s:.1f}s"
+            event_type = evt.sub_event
+            if evt.outcome.lower() in {"goal", "gol"} and evt.sub_event.lower() not in {"goal"}:
+                event_type = "gol"
+            lines.append(
+                f"- {time_str} — {evt.team}: {author} {event_type} ({evt.outcome}). "
+                f"Setor: {_sector_from_x(evt.start.x)}."
+            )
+    else:
+        lines.append("\nNenhum evento de finalização ou passe destacado foi registrado.")
+
+    # Sector behavior summary
+    lines.append("\nComportamento por setor do campo:")
+    for sector_name, count in sectors.items():
+        lines.append(f"  - {sector_name}: {count} evento(s).")
+
+    # Player role distribution
+    lines.append("\nDistribuição por função:")
+    for role, count in summary["roles"].items():
+        lines.append(f"  - {role}: {count} evento(s).")
+
+    # Data gaps / uncertain events
+    if uncertain:
+        lines.append("\nLacunas de dados:")
+        lines.append(
+            f"{len(uncertain)} evento(s) tiveram autoria individual não confirmada no vídeo."
+        )
+        # List a few examples
+        for item in uncertain[:5]:
+            time_str = f"{item['video_time_s']:.1f}s"
+            lines.append(
+                f"  - Em {time_str} ({item['team']}, {item['player_role']}): autoria não confirmada."
+            )
+    else:
+        lines.append("\nLacunas de dados:")
+        lines.append("Todos os eventos possuem autoria individual confirmada.")
+
+    # Closing summary
+    lines.append(
+        "\nResumo: este relatório foi gerado automaticamente a partir de dados de rastreamento "
+        "computacional. Para detalhes técnicos completos, consulte o relatório UEFA Pro."
+    )
+
+    return "\n".join(lines) + "\n"

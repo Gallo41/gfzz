@@ -100,6 +100,7 @@ export interface MatchDetail {
   };
   metrics: MatchMetrics;
   report: string;
+  report_user_friendly?: string;
   original_video_url: string | null;
   annotated_video_url: string | null;
 }

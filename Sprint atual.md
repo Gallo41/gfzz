@@ -1,32 +1,45 @@
-﻿# Sprint Atual: GFZ (`gfzz`) — Fase 1 PoC (CV + Scout Tático UEFA Pro + Obsidian + GitHub)
+﻿# Sprint Atual: GFZ (`gfzz`) — Sprint 3: Precisão de Toques CV + Human-in-the-Loop ("Ensinar o Sistema")
 
 - **Projeto**: `gfzz` (GFZ — Análise Tática de Futebol com IA)
 - **Repositório**: `https://github.com/Gallo41/gfzz.git`
-- **Data de Início**: 28/12/2026 às 20:15
-- **Data de Conclusão**: 28/12/2026 (Sprint 1 + Sprint 2)
-- **Status**: Concluído (100% Sprint 1 & Sprint 2)
+- **Data de Início (Sprint 3)**: 29/12/2026 às 19:05
+- **Status**: Em Execução — Prioridade Máxima (10% concluído)
 - **Roteador IA**: OmniRoute (`http://localhost:20128/v1`)
 - **Base de Conhecimento**: Graphify & Obsidian (`docs/obsidian/` + Central do Operador)
 
 ---
 
-## Objetivo da Sprint
-Construir o protótipo offline em Python (Fase 1 PoC) para processar clipes `.mp4` com `RF-DETR-nano` (Apache 2.0, FP16 + fallback CPU) + `ByteTrack`, separação de times em CIE LAB + K-Means (`k=2`, com guarda para camisas verdes), gancho modular de leitura de camisa (*fail-closed*), detecção de toques na bola por distância euclidiana, exportação `tm-football-1.1` + SQLite (`palmeiras_scout.db`) e Analista Tático UEFA Pro anti-alucinação, deixando o vault do Obsidian e o repositório prontos para colaboração.
+## Objetivo Prioritário da Sprint Atual (Sprint 3)
+Resolver a subcontagem de toques em vídeos reais de transmissão (`1080p`) combinando duas frentes integradas:
+1. **Motor CV de Alta Precisão (`detector.py` + `touch_detector.py`)**: filtro cinemático anti-salto na bola (eliminando falsos positivos de 800–1100px na lateral), interpolação de jogadores em frames de stride, zona elíptica realista pé-bola para condução/passe lateral, tolerância a 1–2 frames de oclusão pela chuteira e detecção cinemática de passes/toques rápidos de 1–2 frames.
+2. **Modo "Ensinar o Sistema" / Human-in-the-Loop (`db.py`, `training_feedback.py`, `analyst.py`, `web.py`, `frontend/`)**: permitir marcar toques perdidos direto no frame/vídeo (atalho `T` ou clique espacial no vídeo), remover falsos positivos, re-encadear passes automaticamente no JSON `tm-football-1.1` + SQLite, gravar dataset local de gabarito (`training_feedback.jsonl`) para calibração contínua do CV e injetar exemplos revisados (*few-shot*) no Analista IA via OmniRoute.
+
+### Arquivos Alvo
+- `src/gfz_scout/detector.py`
+- `src/gfz_scout/touch_detector.py`
+- `src/gfz_scout/pipeline.py`
+- `src/gfz_scout/db.py`
+- `src/gfz_scout/training_feedback.py`
+- `src/gfz_scout/analyst.py`
+- `src/gfz_scout/web.py`
+- `scripts/fetch_sample_match.py`
+- `frontend/src/types.ts`, `frontend/src/App.tsx`
+- `tests/test_detector_tracking.py`, `tests/test_touch_detector.py`, `tests/test_visualizer_and_web.py`, `tests/test_analyst.py`
 
 ---
 
-## Checklist de Progresso Obrigatório (Regra dos 10%)
+## Checklist de Progresso Obrigatório — Sprint 3 (Regra dos 10%)
 
-- [x] **10%** - Onboarding Delbor, Git blindado (`.gitignore`), `CONTEXT.md`, Design Spec e Plano TDD
-- [x] **20%** - Configuração do Obsidian (Vault colaborativo no repo + Ficha/Pesquisa/Bíblia v1 no Operador)
-- [x] **30%** - Ambiente `.venv` CUDA (RTX 3050) + contrato `tm-football-1.1` (`schema.py`) via TDD
-- [x] **40%** - Separação de times CIE LAB + K-Means (`team_classifier.py`) via TDD
-- [x] **50%** - Gancho modular de leitura de camisa (`jersey_reader.py`) via TDD
-- [x] **60%** - Detecção de toques na bola por distância euclidiana (`touch_detector.py`) via TDD
-- [x] **70%** - Exportador JSON `tm-football-1.1` + ingestão SQLite `palmeiras_scout.db` (`exporter.py`, `db.py`) via TDD
-- [x] **80%** - Detector `RF-DETR-nano` (FP16 + `frame_stride`) + `ByteTrack` (`detector.py`) via TDD
-- [x] **90%** - Analista Tático e de Scout Sênior UEFA Pro (`analyst.py`) via TDD
-- [x] **100%** - Pipeline CLI E2E, benchmark real RTX 3050 (`frame_stride=1` vs `3`), Graphify + ObsidianGraph e sync Git/GitHub
+- [x] **10%** - Priorização da Sprint 3 no `Sprint atual.md`, sincronismo com Operador e espelhamento no `task.md`
+- [ ] **20%** - Filtro cinemático de bola (anti-spike) e interpolação de jogadores em `detector.py` via TDD
+- [ ] **30%** - Zona elíptica pé-bola, tolerância a oclusão curta e detecção cinemática de passe rápido em `touch_detector.py` via TDD
+- [ ] **40%** - Calibração dos limiares do pipeline (`pipeline.py`, `web.py`, `fetch_sample_match.py`) validada no clipe real 1080p
+- [ ] **50%** - Persistência SQLite de adição/remoção de eventos + re-encadeamento de passes e dataset `training_feedback.jsonl` via TDD
+- [ ] **60%** - Aprendizado *few-shot* com exemplos humanos revisados no Analista Tático LLM (`analyst.py`) via TDD
+- [ ] **70%** - Endpoints FastAPI (`POST/DELETE` eventos + `GET /api/training/summary` e export `.jsonl`) em `web.py` via TDD
+- [ ] **80%** - UI "Ensinar o Sistema" no GFZ Scout Studio (`+ Marcar Toque Aqui` / clique no vídeo / atalho `T`, excluir falso positivo e memória de treino)
+- [ ] **90%** - Reprocessamento GPU RTX 3050 do vídeo real H.264 anotado com múltiplos toques + `pnpm build` do frontend
+- [ ] **100%** - Verificação E2E (`pytest` + `pnpm build`), `graphify update .`, sync Operador, `git-auto-sync.ps1` e servidor ativo na porta 8000
 
 ---
 
@@ -34,17 +47,9 @@ Construir o protótipo offline em Python (Fase 1 PoC) para processar clipes `.mp
 
 | % Concluído | Data / Hora | Descrição do Progresso / Entrega Parcial | Arquivos Modificados |
 | :---: | :---: | :--- | :--- |
-| **10%** | 28/12/2026 20:19 | Onboarding Delbor, `git init -b main`, remote `Gallo41/gfzz.git`, `.gitignore` blindado para pesos/vídeos/Obsidian colaborativo, `CONTEXT.md`, Spec e Plano TDD | `.gitignore`, `CONTEXT.md`, `docs/superpowers/`, `Sprint atual.md` |
-| **20%** | 28/12/2026 20:20 | Vault colaborativo Obsidian no repo (`.obsidian/` + `docs/obsidian/`), Ficha Técnica, Pesquisa e Bíblia v1 na Central do Operador | `.obsidian/`, `docs/obsidian/`, `Operador/Projetos/gfzz/`, `Operador/Biblias/gfzz/` |
-| **30%** | 28/12/2026 20:32 | `.venv` Python 3.13 com PyTorch `2.14.1+cu126` (RTX 3050 CUDA), `rfdetr 1.14.2`, `supervision 0.34.3`, `trackers 2.7.1`, e contrato Pydantic v2 `tm-football-1.1` (`schema.py`) | `pyproject.toml`, `requirements.txt`, `src/gfz_scout/schema.py`, `tests/test_schema.py` |
-| **40%** | 28/12/2026 20:33 | Separação de times em CIE LAB assinado (`a* = a - 128`) com guarda de camisa verde (Palmeiras) + `KMeans(k=2)` e isolamento de goleiro/árbitro | `src/gfz_scout/team_classifier.py`, `tests/test_team_classifier.py` |
-| **50%** | 28/12/2026 20:33 | Gancho modular OCR *fail-closed* (`player_jersey: null`, `qa.flag = "identity_uncertain"`) com cache/votação temporal por `tracker_id` | `src/gfz_scout/jersey_reader.py`, `tests/test_jersey_reader.py` |
-| **60%** | 28/12/2026 20:33 | Detecção de toques na bola por distância euclidiana bola-pés com limiar dinâmico proporcional à altura da bbox e debounce por `N` frames | `src/gfz_scout/touch_detector.py`, `tests/test_touch_detector.py` |
-| **70%** | 28/12/2026 20:33 | Exportador JSON `tm-football-1.1` e ingestão idempotente no SQLite local (`palmeiras_scout.db`) com consultas acumuladas e fila de revisão humana | `src/gfz_scout/exporter.py`, `src/gfz_scout/db.py`, `tests/test_exporter_and_db.py` |
-| **80%** | 28/12/2026 20:35 | Wrapper `RF-DETR-nano` (Apache 2.0, `resolution=512`, CUDA FP16 + fallback CPU OOM) + `ByteTrackTracker` + `frame_stride` + interpolação curta de bola | `src/gfz_scout/detector.py`, `tests/test_detector_tracking.py` |
-| **90%** | 28/12/2026 20:33 | Analista Tático UEFA Pro determinístico + cliente opcional OmniRoute (`localhost:20128/v1`) + validador anti-alucinação (`validate_report_against_json`) | `src/gfz_scout/analyst.py`, `tests/test_analyst.py` |
-| **100%** | 28/12/2026 20:39 | Pipeline CLI E2E (`20/20` testes verdes), benchmark real RTX 3050 (`24.92` -> `57.87 FPS`, `160.11 MiB` VRAM), exemplos `tm-football-1.1` + relatório UEFA Pro, Graphify AST/HTML/Wiki/ObsidianGraph e sync Git local (`main`) pronto para push | `src/gfz_scout/pipeline.py`, `scripts/generate_demo_clip.py`, `examples/`, `README.md`, `graphify-out/`, `Sprint atual.md` |
-| **S2-100%** | 28/12/2026 21:23 | **GFZ Scout Studio (Web UI + H.264 real):** `visualizer.py` (`libx264 yuv420p`), fix crítico de mapeamento COCO-80/91 do `rfdetr 1.14.2`, `db.py` (`update_event_qa`), `web.py` (FastAPI), frontend React/Vite/Tailwind/shadcn (`frontend/`) e clipe real `08fd33_0.mp4` processado na RTX 3050 (`39` rastreados, bola em `118/200` frames, `179.98 MiB` VRAM, 1 toque real em `5.36s`), `23/23` testes verdes | `src/gfz_scout/visualizer.py`, `src/gfz_scout/web.py`, `src/gfz_scout/detector.py`, `src/gfz_scout/db.py`, `frontend/`, `scripts/fetch_sample_match.py`, `scripts/start-studio.ps1` |
+| **S1-100%** | 28/12/2026 20:39 | Fase 1 PoC completa (`RF-DETR-nano` FP16, `ByteTrack`, CIE LAB K-Means, `tm-football-1.1`, SQLite, UEFA Pro, `20/20` testes) | `src/gfz_scout/*`, `tests/*`, `Sprint atual.md` |
+| **S2-100%** | 28/12/2026 21:23 | GFZ Scout Studio Web UI + vídeo H.264 anotado + QA inline (`23/23` testes) | `visualizer.py`, `web.py`, `frontend/` |
+| **S3-10%** | 29/12/2026 19:08 | Diagnóstico frame a frame dos 200 quadros do clipe real e abertura prioritária da Sprint 3 (CV + Human-in-the-Loop) sincronizada com Operador | `Sprint atual.md`, `Operador/Projetos/gfzz/Sprint atual.md` |
 
 ---
 *Gerado e sincronizado com a Central do Operador (`C:\Projetos Soft\Operador\Projetos\gfzz\Sprint atual.md`).*
