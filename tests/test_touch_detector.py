@@ -99,3 +99,63 @@ def test_dynamic_threshold_scales_with_player_bbox_height():
     short = _player(2, (500, 100, 520, 150))  # height=50 -> threshold=15
     assert det.distance_threshold_px(tall.bbox) == pytest.approx(60.0)
     assert det.distance_threshold_px(short.bbox) == pytest.approx(15.0)
+
+
+def test_lateral_stride_contact_ahead_of_foot_center_is_detected():
+    det = BallTouchDetector(min_consecutive_frames=3, frame_width=1920, frame_height=1080, fps=25.0)
+    # Player height=80, feet center=(707.5, 755); ball just ahead of front foot at (738, 750)
+    runner = _player(2, (680, 675, 735, 755), team="Team_B", jersey=5, qa_flag=None)
+    for idx in range(3):
+        det.process_frame(FrameObservation(idx, (732, 744, 744, 756), [runner]))
+    events = det.finalize()
+    assert len(events) == 1
+    assert events[0].team == "Team_B"
+    assert events[0].player_jersey == 5
+
+
+def test_short_ball_occlusion_during_control_does_not_reset_touch_streak():
+    det = BallTouchDetector(min_consecutive_frames=3, frame_width=1920, frame_height=1080, fps=25.0)
+    p1 = _player(7, (800, 560, 850, 640), team="Team_A", jersey=10, qa_flag=None)
+    frames = [
+        FrameObservation(10, (820, 630, 832, 642), [p1]),
+        FrameObservation(11, None, [p1]),  # boot occludes ball for 1 frame
+        FrameObservation(12, (821, 631, 833, 643), [p1]),
+        FrameObservation(13, (822, 631, 834, 643), [p1]),
+    ]
+    for f in frames:
+        det.process_frame(f)
+    events = det.finalize()
+    assert len(events) == 1
+    assert events[0].player_jersey == 10
+
+
+def test_quick_one_touch_pass_departure_and_arrival_are_detected_on_finalize():
+    det = BallTouchDetector(min_consecutive_frames=3, frame_width=1920, frame_height=1080, fps=25.0)
+    passer = _player(9, (305, 520, 345, 566), team="Team_B", jersey=4, qa_flag=None)
+    receiver = _player(2, (415, 550, 460, 615), team="Team_B", jersey=8, qa_flag=None)
+
+    frames = [
+        # Ball occluded on frames 0..1 while at passer's foot, then released on frame 2
+        FrameObservation(0, None, [passer, receiver]),
+        FrameObservation(1, None, [passer, receiver]),
+        FrameObservation(2, (321, 561, 333, 573), [passer, receiver]),  # 1 frame at passer's foot
+        FrameObservation(3, (341, 569, 353, 581), [passer, receiver]),  # travels +20px
+        FrameObservation(4, (363, 578, 375, 590), [passer, receiver]),  # travels +22px
+        FrameObservation(5, (385, 587, 397, 599), [passer, receiver]),  # travels +22px
+        FrameObservation(6, (407, 596, 419, 608), [passer, receiver]),  # approaches receiver
+        FrameObservation(7, (425, 605, 437, 617), [passer, receiver]),  # 1 frame at receiver's foot before occlusion
+        FrameObservation(8, None, [passer, receiver]),
+        FrameObservation(9, None, [passer, receiver]),
+    ]
+    for f in frames:
+        det.process_frame(f)
+    events = det.finalize()
+
+    assert len(events) == 2
+    assert events[0].player_jersey == 4
+    assert events[0].sub_event == "pass"
+    assert events[0].outcome == "complete"
+    assert events[1].player_jersey == 8
+    assert events[1].sub_event == "touch"
+    assert events[1].related_event_ids == [events[0].event_id]
+

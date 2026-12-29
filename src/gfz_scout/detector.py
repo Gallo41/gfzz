@@ -88,7 +88,7 @@ class RFDETRDetector:
         self,
         weights_path: str | None = None,
         confidence_threshold: float = 0.35,
-        ball_confidence_threshold: float = 0.20,
+        ball_confidence_threshold: float = 0.15,
         resolution: int = 640,
         use_fp16: bool = True,
         force_cpu: bool = False,
@@ -212,13 +212,15 @@ class VideoTracker:
         detector: DetectorBackend,
         fps: float = 30.0,
         frame_stride: int = 1,
-        max_ball_gap: int = 2,
+        max_ball_gap: int = 3,
         track_activation_threshold: float = 0.35,
+        max_ball_speed_px_per_frame: float = 125.0,
     ) -> None:
         self.detector = detector
         self.fps = fps if fps > 0 else 30.0
         self.frame_stride = max(1, frame_stride)
         self.max_ball_gap = max(0, max_ball_gap)
+        self.max_ball_speed_px_per_frame = max(20.0, float(max_ball_speed_px_per_frame))
         effective_fps = max(1.0, self.fps / self.frame_stride)
         self._byte_track = ByteTrackTracker(
             lost_track_buffer=max(15, int(round(effective_fps * 1.5))),
@@ -239,17 +241,33 @@ class VideoTracker:
     ) -> tuple[tuple[float, float, float, float] | None, float]:
         if not ball_dets:
             return None, 0.0
-        if self._last_ball is not None and (frame_idx - self._last_ball_step_idx) <= self.frame_stride * 3:
+        dt = max(1, frame_idx - self._last_ball_step_idx)
+        recent_window = max(6, self.frame_stride * 4)
+        if self._last_ball is not None and dt <= recent_window:
             lx = (self._last_ball[0] + self._last_ball[2]) * 0.5
             ly = (self._last_ball[1] + self._last_ball[3]) * 0.5
+            max_jump = self.max_ball_speed_px_per_frame * dt
 
-            def _score(d: RawDetection) -> float:
+            plausible: list[tuple[float, RawDetection]] = []
+            for d in ball_dets:
                 cx = (d.bbox[0] + d.bbox[2]) * 0.5
                 cy = (d.bbox[1] + d.bbox[3]) * 0.5
                 dist = float(np.hypot(cx - lx, cy - ly))
-                return d.confidence - 0.0005 * dist
+                if dist <= max_jump:
+                    plausible.append((d.confidence - 0.0012 * dist, d))
 
-            best = max(ball_dets, key=_score)
+            if plausible:
+                best = max(plausible, key=lambda item: item[0])[1]
+            else:
+                top_far = max(ball_dets, key=lambda d: d.confidence)
+                # Reject sudden far false positives while a confident ball was just occluded
+                if (
+                    self._last_ball_conf >= 0.30
+                    and top_far.confidence < 0.52
+                    and dt <= max(4, self.frame_stride * 2)
+                ):
+                    return None, 0.0
+                best = top_far
         else:
             best = max(ball_dets, key=lambda d: d.confidence)
         self._last_ball = best.bbox
@@ -321,22 +339,135 @@ class VideoTracker:
             ran_detector=True,
         )
 
-    def interpolate_short_ball_gaps(self, frames: list[TrackedFrame]) -> list[TrackedFrame]:
-        """Linearly fill missing ball bboxes across gaps up to max_ball_gap * frame_stride."""
-        if not frames or self.max_ball_gap <= 0:
-            return frames
-        max_span = self.max_ball_gap * self.frame_stride + self.frame_stride
-        known = [i for i, f in enumerate(frames) if f.ball_bbox is not None]
-        if len(known) < 2:
-            return frames
-
+    def _interpolate_persons_across_strides(self, frames: list[TrackedFrame]) -> list[TrackedFrame]:
+        det_indices = [i for i, f in enumerate(frames) if f.ran_detector]
+        if len(det_indices) < 2:
+            return list(frames)
         out = list(frames)
+        for left_i, right_i in zip(det_indices, det_indices[1:]):
+            if right_i - left_i <= 1:
+                continue
+            left_persons = out[left_i].persons
+            right_map = {p.tracker_id: p for p in out[right_i].persons}
+            for k in range(left_i + 1, right_i):
+                alpha = (k - left_i) / float(right_i - left_i)
+                interp_persons: list[TrackedPerson] = []
+                for lp in left_persons:
+                    rp = right_map.get(lp.tracker_id)
+                    if rp is not None:
+                        b0 = np.array(lp.bbox, dtype=np.float32)
+                        b1 = np.array(rp.bbox, dtype=np.float32)
+                        ib = tuple(float(v) for v in (b0 * (1.0 - alpha) + b1 * alpha))
+                        interp_persons.append(
+                            TrackedPerson(
+                                tracker_id=lp.tracker_id,
+                                bbox=(ib[0], ib[1], ib[2], ib[3]),
+                                confidence=float(lp.confidence * (1.0 - alpha) + rp.confidence * alpha),
+                                role=lp.role,
+                            )
+                        )
+                    else:
+                        interp_persons.append(lp)
+                cur = out[k]
+                out[k] = TrackedFrame(
+                    frame_idx=cur.frame_idx,
+                    persons=interp_persons,
+                    ball_bbox=cur.ball_bbox,
+                    ball_confidence=cur.ball_confidence,
+                    ran_detector=cur.ran_detector,
+                )
+        return out
+
+    def _filter_ball_spikes(self, frames: list[TrackedFrame]) -> list[TrackedFrame]:
+        """Remove short 1-3 detection outlier bursts that teleport away from and back to the ball path."""
+        out = list(frames)
+        known = [i for i, f in enumerate(out) if f.ball_bbox is not None]
+        if len(known) < 3:
+            return out
+
+        def _center(idx: int) -> tuple[float, float]:
+            bb = out[idx].ball_bbox
+            assert bb is not None
+            return ((bb[0] + bb[2]) * 0.5, (bb[1] + bb[3]) * 0.5)
+
+        to_drop: set[int] = set()
+        n = len(known)
+        i = 1
+        while i < n - 1:
+            prev_k = known[i - 1]
+            if prev_k in to_drop:
+                i += 1
+                continue
+            dropped_burst = False
+            for burst_len in (1, 2, 3):
+                end_pos = i + burst_len - 1
+                next_pos = i + burst_len
+                if next_pos >= n:
+                    continue
+                first_k = known[i]
+                last_k = known[end_pos]
+                next_k = known[next_pos]
+
+                px, py = _center(prev_k)
+                fx, fy = _center(first_k)
+                lx, ly = _center(last_k)
+                nx, ny = _center(next_k)
+
+                dt_in = max(1, out[first_k].frame_idx - out[prev_k].frame_idx)
+                dt_out = max(1, out[next_k].frame_idx - out[last_k].frame_idx)
+                dt_bridge = max(1, out[next_k].frame_idx - out[prev_k].frame_idx)
+
+                dist_in = float(np.hypot(fx - px, fy - py))
+                dist_out = float(np.hypot(nx - lx, ny - ly))
+                dist_bridge = float(np.hypot(nx - px, ny - py))
+
+                if (
+                    dist_in > self.max_ball_speed_px_per_frame * dt_in
+                    and dist_out > self.max_ball_speed_px_per_frame * dt_out
+                    and dist_bridge <= self.max_ball_speed_px_per_frame * dt_bridge
+                ):
+                    for pos in range(i, next_pos):
+                        to_drop.add(known[pos])
+                    i = next_pos
+                    dropped_burst = True
+                    break
+            if not dropped_burst:
+                i += 1
+
+        for idx in to_drop:
+            cur = out[idx]
+            out[idx] = TrackedFrame(
+                frame_idx=cur.frame_idx,
+                persons=cur.persons,
+                ball_bbox=None,
+                ball_confidence=0.0,
+                ran_detector=cur.ran_detector,
+            )
+        return out
+
+    def interpolate_short_ball_gaps(self, frames: list[TrackedFrame]) -> list[TrackedFrame]:
+        """Filter short outlier spikes, interpolate person stride boxes, and fill short ball gaps."""
+        if not frames:
+            return frames
+        out = self._interpolate_persons_across_strides(frames)
+        out = self._filter_ball_spikes(out)
+        if self.max_ball_gap <= 0:
+            return out
+        max_span = self.max_ball_gap * self.frame_stride + self.frame_stride
+        known = [i for i, f in enumerate(out) if f.ball_bbox is not None]
+        if len(known) < 2:
+            return out
+
         for left_i, right_i in zip(known, known[1:]):
             gap = right_i - left_i - 1
             if gap <= 0 or (out[right_i].frame_idx - out[left_i].frame_idx) > max_span:
                 continue
             b0 = np.array(out[left_i].ball_bbox, dtype=np.float32)
             b1 = np.array(out[right_i].ball_bbox, dtype=np.float32)
+            dist = float(np.hypot((b1[0] + b1[2]) * 0.5 - (b0[0] + b0[2]) * 0.5, (b1[1] + b1[3]) * 0.5 - (b0[1] + b0[3]) * 0.5))
+            dt = max(1, out[right_i].frame_idx - out[left_i].frame_idx)
+            if dist > self.max_ball_speed_px_per_frame * dt:
+                continue
             for k in range(left_i + 1, right_i):
                 alpha = (k - left_i) / float(right_i - left_i)
                 interp = tuple(float(v) for v in (b0 * (1.0 - alpha) + b1 * alpha))
@@ -345,7 +476,7 @@ class VideoTracker:
                     frame_idx=cur.frame_idx,
                     persons=cur.persons,
                     ball_bbox=(interp[0], interp[1], interp[2], interp[3]),
-                    ball_confidence=min(cur.ball_confidence, 0.5),
+                    ball_confidence=min(max(cur.ball_confidence, 0.25), 0.5),
                     ran_detector=cur.ran_detector,
                 )
         return out
