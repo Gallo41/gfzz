@@ -3,7 +3,7 @@
 - **Projeto**: `gfzz` (GFZ — Análise Tática de Futebol com IA)
 - **Repositório**: `https://github.com/Gallo41/gfzz.git`
 - **Data de Início (Sprint 3)**: 29/12/2026 às 19:05
-- **Status**: Em Execução — Prioridade Máxima (50% concluído)
+- **Status**: Em Execução — Dividida Multi-IA (50% concluído | 60%–100% prontos p/ 2ª IA em `docs/INSTRUCOES_SPRINT3_CONTINUACAO.md`)
 - **Roteador IA**: OmniRoute (`http://localhost:20128/v1`)
 - **Base de Conhecimento**: Graphify & Obsidian (`docs/obsidian/` + Central do Operador)
 
@@ -53,7 +53,7 @@ Resolver a subcontagem de toques em vídeos reais de transmissão (`1080p`) comb
 | **S3-20%** | 29/12/2026 19:21 | Filtro cinemático de bola (`_select_ball` + `_filter_ball_spikes`) e interpolação de bboxes de jogadores em frames de stride (`4/4` testes) | `src/gfz_scout/detector.py`, `tests/test_detector_tracking.py` |
 | **S3-30%** | 29/12/2026 20:45 | Zona de passada dos pés, tolerância a oclusão curta pela chuteira, `relink_events` e confirmação cinemática de passes/recepções de 1-2 frames (`7/7` testes) | `src/gfz_scout/touch_detector.py`, `tests/test_touch_detector.py` |
 | **S3-40%** | 29/12/2026 20:53 | Calibração `ball_confidence_threshold=0.13` validada no clipe real 1080p (`118 -> 143/200` frames com bola, múltiplos toques reais em `stride=1` e `stride=2`) | `src/gfz_scout/pipeline.py`, `scripts/fetch_sample_match.py`, `src/gfz_scout/touch_detector.py` |
-| **S3-50%** | 29/12/2026 20:56 | Módulo `training_feedback.py` (`add_manual_touch_event`, `delete_touch_event`, dataset `.jsonl`, calibração adaptativa e `build_few_shot_examples`) + fechamento limpo de handles SQLite (`9/9` testes) | `src/gfz_scout/training_feedback.py`, `src/gfz_scout/db.py`, `tests/test_training_feedback.py` |
+| **S3-50%** | 29/12/2026 21:00 | Tabela SQLite `training_feedback` em `db.py` + módulo `training_feedback.py` (`.jsonl`, adição/remoção com `relink_events`, calibração adaptativa e `build_few_shot_examples`), `30/30` testes verdes + Guia de Handoff Multi-IA (`docs/INSTRUCOES_SPRINT3_CONTINUACAO.md`) | `src/gfz_scout/db.py`, `src/gfz_scout/training_feedback.py`, `tests/test_training_feedback.py`, `docs/INSTRUCOES_SPRINT3_CONTINUACAO.md` |
 
 ---
 *Gerado e sincronizado com a Central do Operador (`C:\Projetos Soft\Operador\Projetos\gfzz\Sprint atual.md`).*

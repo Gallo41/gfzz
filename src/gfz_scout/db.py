@@ -38,6 +38,24 @@ CREATE TABLE IF NOT EXISTS events (
     PRIMARY KEY (match_id, event_id),
     FOREIGN KEY (match_id) REFERENCES matches(match_id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS training_feedback (
+    feedback_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp_utc TEXT NOT NULL,
+    action TEXT NOT NULL,
+    match_id TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    frame INTEGER NOT NULL,
+    video_time_s REAL NOT NULL,
+    team TEXT NOT NULL,
+    player_jersey INTEGER,
+    player_role TEXT NOT NULL,
+    sub_event TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    start_x REAL NOT NULL,
+    start_y REAL NOT NULL,
+    note TEXT
+);
 """
 
 
@@ -211,3 +229,68 @@ def update_event_qa(
             (match_id, event_id),
         ).fetchone()
     return dict(updated) if updated is not None else None
+
+
+def insert_training_feedback(
+    db_path: str | Path,
+    entry: dict[str, Any],
+) -> int:
+    """Persist a human training feedback record into the SQLite `training_feedback` table."""
+    with _connect(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO training_feedback (
+                timestamp_utc, action, match_id, event_id, frame, video_time_s,
+                team, player_jersey, player_role, sub_event, outcome,
+                start_x, start_y, note
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                str(entry["timestamp_utc"]),
+                str(entry["action"]),
+                str(entry["match_id"]),
+                str(entry["event_id"]),
+                int(entry["frame"]),
+                float(entry["video_time_s"]),
+                str(entry["team"]),
+                entry.get("player_jersey"),
+                str(entry["player_role"]),
+                str(entry["sub_event"]),
+                str(entry["outcome"]),
+                float(entry["x"]),
+                float(entry["y"]),
+                entry.get("note"),
+            ),
+        )
+        conn.commit()
+        return int(cur.lastrowid or 0)
+
+
+def list_training_feedback(
+    db_path: str | Path = "palmeiras_scout.db",
+    match_id: str | None = None,
+    limit: int = 200,
+) -> list[dict[str, Any]]:
+    """List human training feedback records stored in SQLite (newest first)."""
+    safe_limit = max(1, int(limit))
+    with _connect(db_path) as conn:
+        if match_id:
+            rows = conn.execute(
+                """
+                SELECT * FROM training_feedback
+                WHERE match_id = ?
+                ORDER BY feedback_id DESC
+                LIMIT ?
+                """,
+                (match_id, safe_limit),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT * FROM training_feedback
+                ORDER BY feedback_id DESC
+                LIMIT ?
+                """,
+                (safe_limit,),
+            ).fetchall()
+    return [dict(r) for r in rows]

@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
+from gfz_scout.db import insert_training_feedback
 from gfz_scout.schema import (
     FootballEvent,
     MatchTelemetryDocument,
@@ -99,8 +100,9 @@ def record_feedback_entry(
     x: float,
     y: float,
     note: str | None = None,
+    db_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Append a human ground-truth correction to the JSONL training dataset."""
+    """Append a human ground-truth correction to JSONL and optionally into SQLite `training_feedback`."""
     target = Path(feedback_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     entry: dict[str, Any] = {
@@ -121,6 +123,8 @@ def record_feedback_entry(
     }
     with target.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    if db_path is not None:
+        entry["feedback_id"] = insert_training_feedback(db_path, entry)
     return entry
 
 

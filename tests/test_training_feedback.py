@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from gfz_scout.db import list_training_feedback
 from gfz_scout.exporter import export_match_json
 from gfz_scout.schema import (
     CoordinateSystem,
@@ -91,12 +92,13 @@ def test_add_and_delete_manual_touch_relinks_passes_chronologically():
     assert doc4.events[1].outcome == "complete"
 
 
-def test_feedback_jsonl_summary_and_few_shot_builder(tmp_path: Path):
+def test_feedback_jsonl_sqlite_table_summary_and_few_shot_builder(tmp_path: Path):
     fb_path = tmp_path / "training_feedback.jsonl"
+    db_path = tmp_path / "palmeiras_scout.db"
     outputs_dir = tmp_path / "outputs"
     outputs_dir.mkdir()
 
-    record_feedback_entry(
+    e1 = record_feedback_entry(
         fb_path,
         action="add_touch",
         match_id="m_train_01",
@@ -111,7 +113,9 @@ def test_feedback_jsonl_summary_and_few_shot_builder(tmp_path: Path):
         x=0.44,
         y=0.66,
         note="Volante dominou e conduziu no circulo central",
+        db_path=db_path,
     )
+    assert e1["feedback_id"] == 1
     record_feedback_entry(
         fb_path,
         action="add_touch",
@@ -126,6 +130,7 @@ def test_feedback_jsonl_summary_and_few_shot_builder(tmp_path: Path):
         outcome="complete",
         x=0.17,
         y=0.52,
+        db_path=db_path,
     )
     record_feedback_entry(
         fb_path,
@@ -141,10 +146,16 @@ def test_feedback_jsonl_summary_and_few_shot_builder(tmp_path: Path):
         outcome="complete",
         x=0.43,
         y=0.58,
+        db_path=db_path,
     )
 
     entries = load_feedback_entries(fb_path)
     assert len(entries) == 3
+
+    sqlite_rows = list_training_feedback(db_path, match_id="m_train_01")
+    assert len(sqlite_rows) == 3
+    assert sqlite_rows[0]["action"] == "confirm_qa"
+    assert sqlite_rows[2]["note"] == "Volante dominou e conduziu no circulo central"
 
     # Export a human-reviewed match into outputs_dir so few-shot builder finds it
     reviewed_doc, _ = add_manual_touch_event(
