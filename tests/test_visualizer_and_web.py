@@ -247,3 +247,119 @@ def test_fastapi_endpoints_match_detail_qa_report_stats_and_upload(tmp_path: Pat
     assert up_data["match_id"] == "uploaded_01"
     assert (outputs_dir / "uploaded_01_annotated.mp4").exists()
     assert up_data["annotated_video_url"] == "/media/outputs/uploaded_01_annotated.mp4"
+
+
+def test_fastapi_training_endpoints_add_delete_confirm_and_export(tmp_path: Path):
+    from gfz_scout.db import list_training_feedback
+    from gfz_scout.training_feedback import load_feedback_entries
+
+    videos_dir = tmp_path / "videos"
+    outputs_dir = tmp_path / "outputs"
+    videos_dir.mkdir()
+    outputs_dir.mkdir()
+    db_path = outputs_dir / "palmeiras_scout.db"
+
+    match_id = "demo_train_01"
+    _write_test_mp4(videos_dir / f"{match_id}.mp4", frames=200, fps=25.0)
+    doc = MatchTelemetryDocument(
+        match_id=match_id,
+        video=VideoMeta(file=f"{match_id}.mp4", fps=25.0),
+        coordinate_system=CoordinateSystem(),
+        events=[
+            FootballEvent(
+                event_id="evt_0001",
+                frame=134,
+                video_time_s=5.36,
+                team="Team_A",
+                player_jersey=None,
+                player_role="outfield",
+                event_group="possession",
+                sub_event="touch",
+                outcome="complete",
+                start=Point2D(x=0.43, y=0.58),
+                related_event_ids=[],
+                qa=QAStatus(reviewed=False, flag="identity_uncertain"),
+            )
+        ],
+    )
+    export_match_json(doc, outputs_dir / f"{match_id}.json")
+    ingest_match_json(outputs_dir / f"{match_id}.json", db_path)
+
+    app = create_app(
+        videos_dir=videos_dir,
+        outputs_dir=outputs_dir,
+        db_path=db_path,
+        frontend_dist=tmp_path / "no_dist",
+        detector_factory=lambda **_: _TinyDetector(),
+    )
+    client = TestClient(app)
+
+    # Confirm QA also logs to training_feedback (JSONL + SQLite)
+    r_patch = client.patch(
+        f"/api/matches/{match_id}/events/evt_0001",
+        json={"player_jersey": 10, "team": "Team_A"},
+    )
+    assert r_patch.status_code == 200
+    assert r_patch.json()["training"]["confirmed_identities"] == 1
+
+    # Add earlier manual touch -> sorted chronologically and first event becomes pass complete
+    r_add = client.post(
+        f"/api/matches/{match_id}/events",
+        json={
+            "video_time_s": 0.48,
+            "team": "Team_A",
+            "player_jersey": 4,
+            "player_role": "outfield",
+            "x": 0.18,
+            "y": 0.52,
+            "note": "Passe vertical do zagueiro",
+        },
+    )
+    assert r_add.status_code == 200
+    add_data = r_add.json()
+    created_id = add_data["event"]["event_id"]
+    assert len(add_data["telemetry"]["events"]) == 2
+    assert add_data["telemetry"]["events"][0]["event_id"] == created_id
+    assert add_data["telemetry"]["events"][0]["sub_event"] == "pass"
+    assert add_data["telemetry"]["events"][0]["outcome"] == "complete"
+    assert add_data["training"]["added_touches"] == 1
+    assert add_data["training"]["recommended_min_touch_frames"] == 2
+
+    # Delete the original event as false positive -> remaining reverts to final touch
+    r_del = client.delete(f"/api/matches/{match_id}/events/evt_0001")
+    assert r_del.status_code == 200
+    del_data = r_del.json()
+    assert del_data["removed_event_id"] == "evt_0001"
+    assert len(del_data["telemetry"]["events"]) == 1
+    assert del_data["telemetry"]["events"][0]["sub_event"] == "touch"
+    assert del_data["training"]["deleted_false_positives"] == 1
+
+    # Missing event returns 404
+    assert client.delete(f"/api/matches/{match_id}/events/does_not_exist").status_code == 404
+
+    # Summary & export endpoints
+    r_sum = client.get("/api/training/summary")
+    assert r_sum.status_code == 200
+    sum_data = r_sum.json()
+    assert sum_data["total_entries"] == 3
+    assert sum_data["added_touches"] == 1
+    assert sum_data["deleted_false_positives"] == 1
+    assert sum_data["confirmed_identities"] == 1
+    assert len(sum_data["recent_entries"]) == 3
+
+    r_exp = client.get("/api/training/export")
+    assert r_exp.status_code == 200
+    assert "add_touch" in r_exp.text
+    assert "delete_false_positive" in r_exp.text
+
+    # Verify both JSONL and SQLite persisted identically
+    fb_entries = load_feedback_entries(outputs_dir / "training_feedback.jsonl")
+    assert [e["action"] for e in fb_entries] == ["confirm_qa", "add_touch", "delete_false_positive"]
+    sqlite_rows = list_training_feedback(db_path, match_id=match_id)
+    assert len(sqlite_rows) == 3
+
+    # Detail endpoint includes training summary
+    r_det = client.get(f"/api/matches/{match_id}")
+    assert r_det.status_code == 200
+    assert r_det.json()["training"]["total_entries"] == 3
+

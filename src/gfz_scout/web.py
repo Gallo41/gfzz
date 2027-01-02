@@ -5,7 +5,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 import av
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -16,13 +16,27 @@ from pydantic import BaseModel, Field
 from gfz_scout.analyst import (
     build_user_friendly_report,
     generate_tactical_report,
+    generate_user_friendly_report,
     summarize_telemetry,
 )
-from gfz_scout.db import get_touches_by_player, list_matches, update_event_qa
+from gfz_scout.db import (
+    get_touches_by_player,
+    ingest_match_json,
+    list_matches,
+    list_training_feedback,
+    update_event_qa,
+)
 from gfz_scout.detector import DetectorBackend, RFDETRDetector
 from gfz_scout.exporter import export_match_json
 from gfz_scout.pipeline import PipelineConfig, run_pipeline
 from gfz_scout.schema import MatchTelemetryDocument, QAStatus
+from gfz_scout.training_feedback import (
+    add_manual_touch_event,
+    build_few_shot_examples,
+    delete_touch_event,
+    record_feedback_entry,
+    summarize_training_feedback,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_VIDEOS_DIR = PROJECT_ROOT / "data" / "videos"
@@ -50,6 +64,16 @@ class ReportRequest(BaseModel):
 class UserFriendlyReportRequest(BaseModel):
     """Request for a natural-language, user-friendly report (translated for final users)."""
     pass
+
+
+class ManualEventCreate(BaseModel):
+    video_time_s: float = Field(..., ge=0.0)
+    team: str = Field(default="Team_A", min_length=1)
+    player_jersey: int | None = Field(default=None, ge=1, le=99)
+    player_role: Literal["goalkeeper", "outfield"] = "outfield"
+    x: float = Field(default=0.5, ge=0.0, le=1.0)
+    y: float = Field(default=0.5, ge=0.0, le=1.0)
+    note: str | None = Field(default=None, max_length=280)
 
 
 class DemoReprocessRequest(BaseModel):
@@ -113,6 +137,8 @@ def create_app(
     videos_dir.mkdir(parents=True, exist_ok=True)
     outputs_dir.mkdir(parents=True, exist_ok=True)
 
+    feedback_path = outputs_dir / "training_feedback.jsonl"
+
     cached_detector: dict[str, DetectorBackend] = {}
 
     def _get_detector() -> DetectorBackend:
@@ -162,6 +188,7 @@ def create_app(
         report = _load_or_build_report(match_id, doc)
         report_uf = _load_or_build_uf_report(match_id, doc)
         urls = _media_urls(match_id, doc.video.file)
+        training = summarize_training_feedback(feedback_path, outputs_dir)
         return {
             "match_id": match_id,
             "telemetry": doc.model_dump(),
@@ -170,6 +197,7 @@ def create_app(
             "report": report,
             "report_user_friendly": report_uf,
             **urls,
+            "training": training,
         }
 
     app = FastAPI(title="GFZ Scout Studio API", version="0.2.0")
@@ -242,6 +270,22 @@ def create_app(
             team=body.team,
             reviewed=body.reviewed,
         )
+        record_feedback_entry(
+            feedback_path,
+            action="confirm_qa",
+            match_id=match_id,
+            event_id=updated_event.event_id,
+            frame=updated_event.frame,
+            video_time_s=updated_event.video_time_s,
+            team=updated_event.team,
+            player_jersey=updated_event.player_jersey,
+            player_role=updated_event.player_role,
+            sub_event=updated_event.sub_event,
+            outcome=updated_event.outcome,
+            x=updated_event.start.x,
+            y=updated_event.start.y,
+            db_path=db_path,
+        )
 
         report = generate_tactical_report(updated_doc, use_llm=False)
         (outputs_dir / f"{match_id}_report.md").write_text(report, encoding="utf-8")
@@ -253,26 +297,168 @@ def create_app(
             "summary": summarize_telemetry(updated_doc),
             "report": report,
             "report_user_friendly": report_uf,
+            "training": summarize_training_feedback(feedback_path, outputs_dir),
         }
+
+    @app.post("/api/matches/{match_id}/events")
+    def api_add_manual_touch_event(
+        match_id: str,
+        body: ManualEventCreate,
+    ) -> dict[str, Any]:
+        doc = _load_doc(match_id)
+        updated_doc, created = add_manual_touch_event(
+            doc,
+            video_time_s=body.video_time_s,
+            team=body.team,
+            player_jersey=body.player_jersey,
+            player_role=body.player_role,
+            x=body.x,
+            y=body.y,
+            sub_event="touch",
+            outcome="complete",
+        )
+        json_path = export_match_json(updated_doc, outputs_dir / f"{match_id}.json")
+        ingest_match_json(json_path, db_path)
+        record_feedback_entry(
+            feedback_path,
+            action="add_touch",
+            match_id=match_id,
+            event_id=created.event_id,
+            frame=created.frame,
+            video_time_s=created.video_time_s,
+            team=created.team,
+            player_jersey=created.player_jersey,
+            player_role=created.player_role,
+            sub_event=created.sub_event,
+            outcome=created.outcome,
+            x=created.start.x,
+            y=created.start.y,
+            note=body.note,
+            db_path=db_path,
+        )
+        report = generate_tactical_report(updated_doc, use_llm=False)
+        (outputs_dir / f"{match_id}_report.md").write_text(report, encoding="utf-8")
+        report_uf = build_user_friendly_report(updated_doc)
+        (outputs_dir / f"{match_id}_report_user_friendly.md").write_text(report_uf, encoding="utf-8")
+        training_summary = summarize_training_feedback(feedback_path, outputs_dir)
+        return {
+            "event": created.model_dump(),
+            "telemetry": updated_doc.model_dump(),
+            "summary": summarize_telemetry(updated_doc),
+            "report": report,
+            "report_user_friendly": report_uf,
+            "training": training_summary,
+        }
+
+    @app.delete("/api/matches/{match_id}/events/{event_id}")
+    def api_delete_touch_event(
+        match_id: str,
+        event_id: str,
+    ) -> dict[str, Any]:
+        doc = _load_doc(match_id)
+        updated_doc, removed = delete_touch_event(doc, event_id)
+        if removed is None:
+            raise HTTPException(status_code=404, detail=f"Evento '{event_id}' não encontrado.")
+        json_path = export_match_json(updated_doc, outputs_dir / f"{match_id}.json")
+        ingest_match_json(json_path, db_path)
+        record_feedback_entry(
+            feedback_path,
+            action="delete_false_positive",
+            match_id=match_id,
+            event_id=removed.event_id,
+            frame=removed.frame,
+            video_time_s=removed.video_time_s,
+            team=removed.team,
+            player_jersey=removed.player_jersey,
+            player_role=removed.player_role,
+            sub_event=removed.sub_event,
+            outcome=removed.outcome,
+            x=removed.start.x,
+            y=removed.start.y,
+            db_path=db_path,
+        )
+        report = generate_tactical_report(updated_doc, use_llm=False)
+        (outputs_dir / f"{match_id}_report.md").write_text(report, encoding="utf-8")
+        report_uf = build_user_friendly_report(updated_doc)
+        (outputs_dir / f"{match_id}_report_user_friendly.md").write_text(report_uf, encoding="utf-8")
+        training_summary = summarize_training_feedback(feedback_path, outputs_dir)
+        return {
+            "removed_event_id": event_id,
+            "telemetry": updated_doc.model_dump(),
+            "summary": summarize_telemetry(updated_doc),
+            "report": report,
+            "report_user_friendly": report_uf,
+            "training": training_summary,
+        }
+
+    def _analyst_context(match_id: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        few_shot = build_few_shot_examples(outputs_dir, exclude_match_id=match_id)
+        notes = [
+            {
+                "video_time_s": r.get("video_time_s"),
+                "team": r.get("team"),
+                "player_jersey": r.get("player_jersey"),
+                "action": r.get("action"),
+                "note": r.get("note"),
+            }
+            for r in list_training_feedback(db_path, match_id=match_id, limit=50)
+            if r.get("note")
+        ]
+        return few_shot, notes
 
     @app.post("/api/matches/{match_id}/report")
     def api_regenerate_report(match_id: str, body: ReportRequest) -> dict[str, Any]:
         doc = _load_doc(match_id)
-        report = generate_tactical_report(doc, use_llm=body.use_llm, model=body.model)
+        few_shot, notes = _analyst_context(match_id)
+        report = generate_tactical_report(
+            doc,
+            use_llm=body.use_llm,
+            model=body.model,
+            few_shot_examples=few_shot,
+            analyst_notes=notes,
+        )
         (outputs_dir / f"{match_id}_report.md").write_text(report, encoding="utf-8")
         return {"match_id": match_id, "report": report, "summary": summarize_telemetry(doc)}
 
-
     @app.post("/api/matches/{match_id}/report/user-friendly")
-    def api_user_friendly_report(match_id: str) -> dict[str, Any]:
+    def api_user_friendly_report(
+        match_id: str,
+        body: ReportRequest | None = None,
+    ) -> dict[str, Any]:
         doc = _load_doc(match_id)
-        report = build_user_friendly_report(doc)
+        use_llm = body.use_llm if body is not None else False
+        model = body.model if body is not None else "auto"
+        few_shot, notes = _analyst_context(match_id)
+        report = generate_user_friendly_report(
+            doc,
+            use_llm=use_llm,
+            model=model,
+            few_shot_examples=few_shot,
+            analyst_notes=notes,
+        )
         (outputs_dir / f"{match_id}_report_user_friendly.md").write_text(report, encoding="utf-8")
         return {"match_id": match_id, "report": report, "summary": summarize_telemetry(doc)}
 
     @app.get("/api/stats/players")
     def api_stats_players() -> dict[str, Any]:
         return {"players": get_touches_by_player(db_path)}
+
+    @app.get("/api/training/summary")
+    def api_training_summary() -> dict[str, Any]:
+        return {
+            **summarize_training_feedback(feedback_path, outputs_dir),
+            "recent_entries": list_training_feedback(db_path, limit=15),
+        }
+
+    @app.get("/api/training/export")
+    def api_training_export() -> FileResponse:
+        if not feedback_path.exists():
+            feedback_path.write_text("", encoding="utf-8")
+        return FileResponse(
+            str(feedback_path),
+            media_type="application/x-ndjson",
+            filename="gfz_training_feedback.jsonl",
+        )
 
     @app.post("/api/analyze/upload")
     async def api_analyze_upload(

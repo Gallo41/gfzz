@@ -103,6 +103,17 @@ export interface MatchDetail {
   report_user_friendly?: string;
   original_video_url: string | null;
   annotated_video_url: string | null;
+  training?: TrainingSummary;
+}
+
+export interface TrainingSummary {
+  total_entries: number;
+  added_touches: number;
+  deleted_false_positives: number;
+  confirmed_identities: number;
+  verified_matches_count: number;
+  recommended_min_touch_frames: number;
+  recent_notes: string[];
 }
 
 export interface PlayerStatRow {

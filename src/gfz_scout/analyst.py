@@ -126,6 +126,106 @@ def summarize_telemetry(doc: MatchTelemetryDocument) -> dict[str, Any]:
     }
 
 
+def validate_report_against_json(report_text: str, doc: MatchTelemetryDocument) -> list[str]:
+    """Reject any invented jersey number or video timestamp not present in the JSON."""
+    issues: list[str] = []
+    valid_jerseys = {e.player_jersey for e in doc.events if e.player_jersey is not None}
+    valid_times = [e.video_time_s for e in doc.events]
+
+    for m in re.finditer(r"\bcamisa\s+(\d{1,3})\b", report_text, flags=re.IGNORECASE):
+        num = int(m.group(1))
+        if num not in valid_jerseys:
+            issues.append(f"Camisa não presente no JSON citada no texto: {num}")
+
+    for m in re.finditer(r"\b(\d+\.\d+)s\b", report_text):
+        ts = float(m.group(1))
+        if not any(abs(ts - vt) <= 0.05 for vt in valid_times):
+            issues.append(f"Timestamp não presente no JSON citado no texto: {m.group(1)}s")
+
+    return issues
+
+
+def _call_omniroute_llm(
+    doc: MatchTelemetryDocument,
+    summary: dict[str, Any],
+    base_url: str,
+    model: str,
+    timeout_s: float = 20.0,
+    few_shot_examples: list[dict[str, Any]] | None = None,
+    analyst_notes: list[dict[str, Any]] | None = None,
+    system_prompt: str = UEFA_PRO_SYSTEM_PROMPT,
+) -> str | None:
+    user_content_parts: list[str] = []
+
+    if few_shot_examples:
+        user_content_parts.append(
+            "REFERÊNCIA DE ESTILO (partidas anteriores revisadas pelo scout humano — NÃO cite camisas nem timestamps destes exemplos na partida atual):\n"
+            + json.dumps(few_shot_examples, ensure_ascii=False, indent=2)
+        )
+
+    if analyst_notes:
+        user_content_parts.append(
+            "OBSERVAÇÕES TÁTICAS DO ANALISTA HUMANO NESTA PARTIDA (use para enriquecer a leitura dos lances correspondentes):\n"
+            + json.dumps(analyst_notes, ensure_ascii=False, indent=2)
+        )
+
+    user_content_parts.append(
+        "Analise estritamente os dados abaixo:\n"
+        f"Resumo determinístico:\n{json.dumps(summary, ensure_ascii=False, indent=2)}\n\n"
+        f"Eventos tm-football-1.1:\n{doc.model_dump_json()}"
+    )
+
+    payload = {
+        "model": model,
+        "temperature": 0.0,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {
+                "role": "user",
+                "content": "\n\n".join(user_content_parts),
+            },
+        ],
+    }
+    try:
+        with httpx.Client(timeout=timeout_s) as client:
+            resp = client.post(f"{base_url.rstrip('/')}/chat/completions", json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+            return str(data["choices"][0]["message"]["content"])
+    except Exception:
+        return None
+
+
+def generate_tactical_report(
+    doc: MatchTelemetryDocument,
+    use_llm: bool = False,
+    omniroute_base_url: str = "http://localhost:20128/v1",
+    model: str = "auto",
+    few_shot_examples: list[dict[str, Any]] | None = None,
+    analyst_notes: list[dict[str, Any]] | None = None,
+) -> str:
+    """Generate a verified UEFA Pro tactical report; falls back safely on LLM issues."""
+    if use_llm:
+        summary = summarize_telemetry(doc)
+        candidate = _call_omniroute_llm(
+            doc,
+            summary,
+            omniroute_base_url,
+            model,
+            few_shot_examples=few_shot_examples,
+            analyst_notes=analyst_notes,
+        )
+        if candidate and not validate_report_against_json(candidate, doc):
+            required_headers = (
+                "Resumo dos Eventos",
+                "Comportamento por Setor/Função",
+                "Lacunas de Dados",
+            )
+            if all(h in candidate for h in required_headers):
+                return candidate
+    return build_deterministic_uefa_pro_report(doc)
+
+
 def build_deterministic_uefa_pro_report(doc: MatchTelemetryDocument) -> str:
     """Produce a strictly grounded tactical summary directly from telemetry JSON."""
     summary = summarize_telemetry(doc)
@@ -207,80 +307,6 @@ def build_deterministic_uefa_pro_report(doc: MatchTelemetryDocument) -> str:
             )
 
     return "\n".join(lines) + "\n"
-
-
-def validate_report_against_json(report_text: str, doc: MatchTelemetryDocument) -> list[str]:
-    """Reject any invented jersey number or video timestamp not present in the JSON."""
-    issues: list[str] = []
-    valid_jerseys = {e.player_jersey for e in doc.events if e.player_jersey is not None}
-    valid_times = [e.video_time_s for e in doc.events]
-
-    for m in re.finditer(r"\bcamisa\s+(\d{1,3})\b", report_text, flags=re.IGNORECASE):
-        num = int(m.group(1))
-        if num not in valid_jerseys:
-            issues.append(f"Camisa não presente no JSON citada no texto: {num}")
-
-    for m in re.finditer(r"\b(\d+\.\d+)s\b", report_text):
-        ts = float(m.group(1))
-        if not any(abs(ts - vt) <= 0.05 for vt in valid_times):
-            issues.append(f"Timestamp não presente no JSON citado no texto: {m.group(1)}s")
-
-    return issues
-
-
-def _call_omniroute_llm(
-    doc: MatchTelemetryDocument,
-    summary: dict[str, Any],
-    base_url: str,
-    model: str,
-    timeout_s: float = 20.0,
-) -> str | None:
-    payload = {
-        "model": model,
-        "temperature": 0.0,
-        "messages": [
-            {"role": "system", "content": UEFA_PRO_SYSTEM_PROMPT},
-            {
-                "role": "user",
-                "content": (
-                    "Analise estritamente os dados abaixo:\n"
-                    f"Resumo determinístico:\n{json.dumps(summary, ensure_ascii=False, indent=2)}\n\n"
-                    f"Eventos tm-football-1.1:\n{doc.model_dump_json()}"
-                ),
-            },
-        ],
-    }
-    try:
-        with httpx.Client(timeout=timeout_s) as client:
-            resp = client.post(f"{base_url.rstrip('/')}/chat/completions", json=payload)
-            resp.raise_for_status()
-            data = resp.json()
-            return str(data["choices"][0]["message"]["content"])
-    except Exception:
-        return None
-
-
-def generate_tactical_report(
-    doc: MatchTelemetryDocument,
-    use_llm: bool = False,
-    omniroute_base_url: str = "http://localhost:20128/v1",
-    model: str = "auto",
-) -> str:
-    """Generate a verified UEFA Pro tactical report; falls back safely on LLM issues."""
-    if use_llm:
-        summary = summarize_telemetry(doc)
-        candidate = _call_omniroute_llm(doc, summary, omniroute_base_url, model)
-        if candidate and not validate_report_against_json(candidate, doc):
-            required_headers = (
-                "Resumo dos Eventos",
-                "Comportamento por Setor/Função",
-                "Lacunas de Dados",
-            )
-            if all(h in candidate for h in required_headers):
-                return candidate
-    return build_deterministic_uefa_pro_report(doc)
-
-
 
 
 def build_user_friendly_report(doc: MatchTelemetryDocument) -> str:
@@ -412,3 +438,29 @@ def build_user_friendly_report(doc: MatchTelemetryDocument) -> str:
     )
 
     return "\n".join(lines) + "\n"
+
+
+def generate_user_friendly_report(
+    doc: MatchTelemetryDocument,
+    use_llm: bool = False,
+    omniroute_base_url: str = "http://localhost:20128/v1",
+    model: str = "auto",
+    few_shot_examples: list[dict[str, Any]] | None = None,
+    analyst_notes: list[dict[str, Any]] | None = None,
+) -> str:
+    """Generate a natural-language, user-friendly report with optional LLM and analyst notes."""
+    if use_llm:
+        summary = summarize_telemetry(doc)
+        candidate = _call_omniroute_llm(
+            doc,
+            summary,
+            omniroute_base_url,
+            model,
+            few_shot_examples=few_shot_examples,
+            analyst_notes=analyst_notes,
+            system_prompt=USER_FRIENDLY_SYSTEM_PROMPT,
+        )
+        if candidate and not validate_report_against_json(candidate, doc):
+            return candidate
+
+    return build_user_friendly_report(doc)

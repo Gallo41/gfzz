@@ -3,7 +3,7 @@
 - **Projeto**: `gfzz` (GFZ — Análise Tática de Futebol com IA)
 - **Repositório**: `https://github.com/Gallo41/gfzz.git`
 - **Data de Início (Sprint 3)**: 29/12/2026 às 19:05
-- **Status**: Em Execução — Dividida Multi-IA (50% concluído | 60%–100% prontos p/ 2ª IA em `docs/INSTRUCOES_SPRINT3_CONTINUACAO.md`)
+- **Status**: Em Execução — Prioridade Máxima (70% concluído)
 - **Roteador IA**: OmniRoute (`http://localhost:20128/v1`)
 - **Base de Conhecimento**: Graphify & Obsidian (`docs/obsidian/` + Central do Operador)
 
@@ -35,8 +35,8 @@ Resolver a subcontagem de toques em vídeos reais de transmissão (`1080p`) comb
 - [x] **30%** - Zona elíptica pé-bola, tolerância a oclusão curta e detecção cinemática de passe rápido em `touch_detector.py` via TDD
 - [x] **40%** - Calibração dos limiares do pipeline (`pipeline.py`, `web.py`, `fetch_sample_match.py`) validada no clipe real 1080p
 - [x] **50%** - Persistência SQLite de adição/remoção de eventos + re-encadeamento de passes e dataset `training_feedback.jsonl` via TDD
-- [ ] **60%** - Aprendizado *few-shot* com exemplos humanos revisados no Analista Tático LLM (`analyst.py`) via TDD
-- [ ] **70%** - Endpoints FastAPI (`POST/DELETE` eventos + `GET /api/training/summary` e export `.jsonl`) em `web.py` via TDD
+- [x] **60%** - Aprendizado *few-shot* com exemplos humanos revisados no Analista Tático LLM (`analyst.py`) via TDD
+- [x] **70%** - Endpoints FastAPI (`POST/DELETE` eventos + `GET /api/training/summary` e export `.jsonl`) em `web.py` via TDD
 - [ ] **80%** - UI "Ensinar o Sistema" no GFZ Scout Studio (`+ Marcar Toque Aqui` / clique no vídeo / atalho `T`, excluir falso positivo e memória de treino)
 - [ ] **90%** - Reprocessamento GPU RTX 3050 do vídeo real H.264 anotado com múltiplos toques + `pnpm build` do frontend
 - [ ] **100%** - Verificação E2E (`pytest` + `pnpm build`), `graphify update .`, sync Operador, `git-auto-sync.ps1` e servidor ativo na porta 8000
@@ -54,6 +54,8 @@ Resolver a subcontagem de toques em vídeos reais de transmissão (`1080p`) comb
 | **S3-30%** | 29/12/2026 20:45 | Zona de passada dos pés, tolerância a oclusão curta pela chuteira, `relink_events` e confirmação cinemática de passes/recepções de 1-2 frames (`7/7` testes) | `src/gfz_scout/touch_detector.py`, `tests/test_touch_detector.py` |
 | **S3-40%** | 29/12/2026 20:53 | Calibração `ball_confidence_threshold=0.13` validada no clipe real 1080p (`118 -> 143/200` frames com bola, múltiplos toques reais em `stride=1` e `stride=2`) | `src/gfz_scout/pipeline.py`, `scripts/fetch_sample_match.py`, `src/gfz_scout/touch_detector.py` |
 | **S3-50%** | 29/12/2026 21:00 | Tabela SQLite `training_feedback` em `db.py` + módulo `training_feedback.py` (`.jsonl`, adição/remoção com `relink_events`, calibração adaptativa e `build_few_shot_examples`), `30/30` testes verdes + Guia de Handoff Multi-IA (`docs/INSTRUCOES_SPRINT3_CONTINUACAO.md`) | `src/gfz_scout/db.py`, `src/gfz_scout/training_feedback.py`, `tests/test_training_feedback.py`, `docs/INSTRUCOES_SPRINT3_CONTINUACAO.md` |
+| **S3-60%** | 02/01/2027 00:25 | Revisão e correção de `analyst.py` (`system_prompt` em `generate_user_friendly_report`, reuso de `validate_report_against_json`, injeção `few_shot_examples` + `analyst_notes`), `.pnpm-store/` no `.gitignore` e `5/5` testes verdes em `tests/test_analyst.py` | `src/gfz_scout/analyst.py`, `tests/test_analyst.py`, `.gitignore` |
+| **S3-70%** | 02/01/2027 00:34 | Endpoints FastAPI corrigidos e concluídos em `web.py` (`Literal`, `POST/DELETE /api/matches/{id}/events`, `confirm_qa` no `PATCH`, `GET /api/training/summary`, `GET /api/training/export`, `few_shot_examples` + `analyst_notes` nos relatórios), `4/4` testes verdes em `tests/test_visualizer_and_web.py` | `src/gfz_scout/web.py`, `tests/test_visualizer_and_web.py` |
 
 ---
 *Gerado e sincronizado com a Central do Operador (`C:\Projetos Soft\Operador\Projetos\gfzz\Sprint atual.md`).*
