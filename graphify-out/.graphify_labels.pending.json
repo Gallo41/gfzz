@@ -1,9 +1,9 @@
 {
   "0": "MatchTelemetryDocument",
-  "1": "web.py",
-  "2": "detector.py",
+  "1": "create_app",
+  "2": "numpy",
   "3": "NullSafeJerseyResolver",
-  "4": "numpy",
+  "4": "Design Spec — GFZ (`gfzz`) Fase 1 PoC: Visão Computacional & Analista Tático UEFA Pro",
   "5": "cv2",
   "6": "BallTouchDetector",
   "7": "post-commit",
@@ -14,9 +14,12 @@
   "12": "package.json",
   "13": "00 - Home GFZ.md",
   "14": "Diretrizes de Desenvolvimento — Padrão Delbor",
+  "15": "web.py",
   "16": "compilerOptions",
   "17": "Review Focus",
   "18": "Análise Tática e de Scout (UEFA Pro) — `palmeiras_sample_uefa_demo`",
   "19": "GFZ (`gfzz`) — Análise Tática & Scout de Futebol com Baixo Custo Computacional",
-  "20": "start-studio.ps1"
+  "20": "start-studio.ps1",
+  "21": "Contexto de Nicho & Arquitetura de Domínio — GFZ (`gfzz`)",
+  "22": "3. Roteiro Passo a Passo do Que Você Deve Construir (`60%` a `100%`)"
 }

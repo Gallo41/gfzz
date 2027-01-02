@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Brain,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Cpu,
+  Crosshair,
   Database,
   Download,
   FileText,
@@ -14,7 +16,9 @@ import {
   Loader2,
   Pause,
   Play,
+  Plus,
   RefreshCw,
+  Trash2,
   Upload,
   X,
   Youtube,
@@ -65,7 +69,16 @@ export function App() {
   const [jerseyDrafts, setJerseyDrafts] = useState<Record<string, string>>({});
   const [teamDrafts, setTeamDrafts] = useState<Record<string, string>>({});
   const [savingEventId, setSavingEventId] = useState<string | null>(null);
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
   const [regeneratingReport, setRegeneratingReport] = useState(false);
+
+  // Human-in-the-loop "Ensinar o Sistema" manual touch capture
+  const [showMarkTouch, setShowMarkTouch] = useState(false);
+  const [markTeam, setMarkTeam] = useState("Team_A");
+  const [markJersey, setMarkJersey] = useState("");
+  const [markNote, setMarkNote] = useState("");
+  const [markPos, setMarkPos] = useState<{ x: number; y: number }>({ x: 0.5, y: 0.5 });
+  const [savingManualTouch, setSavingManualTouch] = useState(false);
 
   // Inline "Analisar Vídeo" panel
   const [showIngest, setShowIngest] = useState(false);
@@ -107,6 +120,9 @@ export function App() {
       setJerseyDrafts(jDrafts);
       setTeamDrafts(tDrafts);
       setSelectedEventId(data.telemetry.events[0]?.event_id ?? null);
+      if (data.training?.recommended_min_touch_frames) {
+        setIngestMinTouch(data.training.recommended_min_touch_frames);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Erro ao carregar análise.");
     } finally {
@@ -188,6 +204,18 @@ export function App() {
     }
   }, []);
 
+  const openMarkTouchAtCurrentTime = useCallback(() => {
+    const v = videoRef.current;
+    if (v && !v.paused) {
+      v.pause();
+    }
+    if (v) {
+      setCurrentTime(v.currentTime);
+    }
+    setShowMarkTouch(true);
+    setErrorMsg(null);
+  }, []);
+
   // Keyboard shortcuts (zero animation on key presses)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -202,11 +230,14 @@ export function App() {
       } else if (e.key === "]") {
         e.preventDefault();
         stepFrame(1);
+      } else if ((e.key === "t" || e.key === "T") && detail) {
+        e.preventDefault();
+        openMarkTouchAtCurrentTime();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [stepFrame, togglePlay]);
+  }, [detail, openMarkTouchAtCurrentTime, stepFrame, togglePlay]);
 
   const handleSelectEvent = (evt: FootballEvent) => {
     setSelectedEventId(evt.event_id);
@@ -253,8 +284,12 @@ export function App() {
           summary: data.summary,
           report: data.report,
           report_user_friendly: data.report_user_friendly ?? prev.report_user_friendly,
+          training: data.training ?? prev.training,
         };
       });
+      if (data.training?.recommended_min_touch_frames) {
+        setIngestMinTouch(data.training.recommended_min_touch_frames);
+      }
       await loadStats();
       setNoticeMsg(
         parsedJersey !== null
@@ -265,6 +300,118 @@ export function App() {
       setErrorMsg(err instanceof Error ? err.message : "Erro ao salvar QA.");
     } finally {
       setSavingEventId(null);
+    }
+  };
+
+  const handleSaveManualTouch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detail) return;
+    const rawJersey = markJersey.trim();
+    const parsedJersey = rawJersey === "" ? null : Number(rawJersey);
+    if (
+      parsedJersey !== null &&
+      (!Number.isInteger(parsedJersey) || parsedJersey < 1 || parsedJersey > 99)
+    ) {
+      setErrorMsg("Informe um número de camisa válido entre 1 e 99 (ou deixe em branco).");
+      return;
+    }
+    setSavingManualTouch(true);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const role = markTeam === "Goalkeeper" ? "goalkeeper" : "outfield";
+      const res = await fetch(`/api/matches/${encodeURIComponent(detail.match_id)}/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          video_time_s: Number(currentTime.toFixed(3)),
+          team: markTeam,
+          player_jersey: parsedJersey,
+          player_role: role,
+          x: Number(markPos.x.toFixed(4)),
+          y: Number(markPos.y.toFixed(4)),
+          note: markNote.trim() || null,
+        }),
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.detail || "Não foi possível salvar toque manual.");
+      }
+      const data = await res.json();
+      setDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              telemetry: data.telemetry,
+              summary: data.summary,
+              report: data.report,
+              report_user_friendly: data.report_user_friendly ?? prev.report_user_friendly,
+              training: data.training ?? prev.training,
+            }
+          : prev
+      );
+      const jDrafts: Record<string, string> = {};
+      const tDrafts: Record<string, string> = {};
+      for (const item of (data.telemetry?.events ?? []) as FootballEvent[]) {
+        jDrafts[item.event_id] = item.player_jersey !== null ? String(item.player_jersey) : "";
+        tDrafts[item.event_id] = item.team;
+      }
+      setJerseyDrafts(jDrafts);
+      setTeamDrafts(tDrafts);
+      setSelectedEventId(data.event?.event_id ?? null);
+      if (data.training?.recommended_min_touch_frames) {
+        setIngestMinTouch(data.training.recommended_min_touch_frames);
+      }
+      setMarkJersey("");
+      setMarkNote("");
+      setShowMarkTouch(false);
+      await loadStats();
+      setNoticeMsg(
+        `Toque manual em ${formatSeconds(data.event.video_time_s)} salvo e registrado na memória de treino.`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Erro ao salvar toque manual.");
+    } finally {
+      setSavingManualTouch(false);
+    }
+  };
+
+  const handleDeleteEvent = async (evt: FootballEvent) => {
+    if (!detail) return;
+    setDeletingEventId(evt.event_id);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await fetch(
+        `/api/matches/${encodeURIComponent(detail.match_id)}/events/${encodeURIComponent(evt.event_id)}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) throw new Error("Não foi possível remover o evento.");
+      const data = await res.json();
+      setDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              telemetry: data.telemetry,
+              summary: data.summary,
+              report: data.report,
+              report_user_friendly: data.report_user_friendly ?? prev.report_user_friendly,
+              training: data.training ?? prev.training,
+            }
+          : prev
+      );
+      if (selectedEventId === evt.event_id) {
+        setSelectedEventId(data.telemetry?.events?.[0]?.event_id ?? null);
+      }
+      if (data.training?.recommended_min_touch_frames) {
+        setIngestMinTouch(data.training.recommended_min_touch_frames);
+      }
+      await loadStats();
+      setNoticeMsg("Falso positivo removido e registrado na memória de treino.");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Erro ao remover evento.");
+    } finally {
+      setDeletingEventId(null);
     }
   };
 
@@ -755,22 +902,53 @@ export function App() {
                 {/* Video viewport */}
                 <div className="relative bg-[#07090B] aspect-video flex items-center justify-center">
                   {activeVideoUrl ? (
-                    <video
-                      key={activeVideoUrl}
-                      ref={videoRef}
-                      src={activeVideoUrl}
-                      className="w-full h-full object-contain"
-                      playsInline
-                      preload="metadata"
-                      onLoadedMetadata={(e) => {
-                        const v = e.currentTarget;
-                        if (Number.isFinite(v.duration) && v.duration > 0) setDuration(v.duration);
-                      }}
-                      onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-                      onPlay={() => setIsPlaying(true)}
-                      onPause={() => setIsPlaying(false)}
-                      onClick={togglePlay}
-                    />
+                    <>
+                      <video
+                        key={activeVideoUrl}
+                        ref={videoRef}
+                        src={activeVideoUrl}
+                        className={cn(
+                          "w-full h-full object-contain",
+                          showMarkTouch && "cursor-crosshair"
+                        )}
+                        playsInline
+                        preload="metadata"
+                        onLoadedMetadata={(e) => {
+                          const v = e.currentTarget;
+                          if (Number.isFinite(v.duration) && v.duration > 0) setDuration(v.duration);
+                        }}
+                        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                        onPlay={() => setIsPlaying(true)}
+                        onPause={() => setIsPlaying(false)}
+                        onClick={(e) => {
+                          if (showMarkTouch) {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            if (rect.width > 0 && rect.height > 0) {
+                              const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                              const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+                              setMarkPos({ x: nx, y: ny });
+                            }
+                            return;
+                          }
+                          togglePlay();
+                        }}
+                      />
+                      {showMarkTouch && (
+                        <>
+                          <div className="pointer-events-none absolute top-2.5 left-2.5 px-2 py-1 rounded-md bg-[#0B0E11]/85 border border-[#22C55E]/50 text-[11px] font-medium text-[#4ADE80] inline-flex items-center gap-1.5">
+                            <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
+                            Clique no vídeo para marcar a posição
+                          </div>
+                          <div
+                            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-5 w-5 rounded-full border-2 border-[#4ADE80] bg-[#22C55E]/20"
+                            style={{ left: `${markPos.x * 100}%`, top: `${markPos.y * 100}%` }}
+                            aria-hidden="true"
+                          >
+                            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
+                          </div>
+                        </>
+                      )}
+                    </>
                   ) : (
                     <div className="text-center space-y-2 p-6">
                       <p className="text-sm font-medium text-[#CBD5E1]">
@@ -827,8 +1005,21 @@ export function App() {
                     </div>
 
                     <div className="flex items-center gap-1.5 text-xs">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={showMarkTouch ? "default" : "outline"}
+                        disabled={!activeVideoUrl}
+                        onClick={() =>
+                          showMarkTouch ? setShowMarkTouch(false) : openMarkTouchAtCurrentTime()
+                        }
+                        className="mr-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        Marcar Toque Aqui (T)
+                      </Button>
                       <span className="text-[#6F7C8D] hidden sm:inline mr-1">
-                        Espaço play · [ ] frame
+                        Espaço play · [ ] frame · T toque
                       </span>
                       {([0.5, 1] as const).map((rate) => (
                         <button
@@ -847,6 +1038,68 @@ export function App() {
                       ))}
                     </div>
                   </div>
+
+                  {/* Inline Human-in-the-Loop manual touch capture strip */}
+                  {showMarkTouch && (
+                    <form
+                      onSubmit={handleSaveManualTouch}
+                      className="rounded-lg bg-[#0E1216] border border-[#22C55E]/40 p-2.5 flex flex-wrap items-center gap-2"
+                    >
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#9AA7B8] font-mono tabular-nums mr-1">
+                        <span className="text-[#4ADE80] font-semibold">
+                          {formatSeconds(currentTime)}
+                        </span>
+                        <span>
+                          ({markPos.x.toFixed(2)}, {markPos.y.toFixed(2)})
+                        </span>
+                      </div>
+                      <select
+                        aria-label="Time do toque manual"
+                        value={markTeam}
+                        onChange={(e) => setMarkTeam(e.target.value)}
+                        className="h-8 rounded-md bg-[#12161B] border border-[#2A3442] px-2 text-xs text-[#E6ECF2]"
+                      >
+                        <option value="Team_A">Time A</option>
+                        <option value="Team_B">Time B</option>
+                        <option value="Goalkeeper">Goleiro</option>
+                      </select>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={99}
+                        aria-label="Camisa do toque manual"
+                        placeholder="Nº camisa…"
+                        value={markJersey}
+                        onChange={(e) => setMarkJersey(e.target.value)}
+                        className="w-24"
+                      />
+                      <Input
+                        type="text"
+                        maxLength={280}
+                        aria-label="Observação tática para a IA"
+                        placeholder="Observação tática p/ IA (ex.: passe vertical)…"
+                        value={markNote}
+                        onChange={(e) => setMarkNote(e.target.value)}
+                        className="flex-1 min-w-[180px]"
+                      />
+                      <Button type="submit" size="sm" variant="default" disabled={savingManualTouch}>
+                        {savingManualTouch ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          "Salvar Toque"
+                        )}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Cancelar marcação manual"
+                        onClick={() => setShowMarkTouch(false)}
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </form>
+                  )}
 
                   {/* Interactive event timeline */}
                   <div className="relative pt-2 pb-1">
@@ -981,6 +1234,30 @@ export function App() {
                       </div>
                     </div>
 
+                    {/* Compact training memory strip (Human-in-the-Loop) */}
+                    {detail.training && (
+                      <div className="rounded-lg bg-[#0E1216] border border-[#1F2630] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Brain className="h-3.5 w-3.5 text-[#4ADE80] shrink-0" aria-hidden="true" />
+                          <div className="text-[11px] text-[#9AA7B8] tabular-nums leading-snug">
+                            <span className="text-[#E6ECF2] font-medium">Memória de Treino:</span>{" "}
+                            <span className="text-[#4ADE80]">+{detail.training.added_touches}</span> toques ·{" "}
+                            <span className="text-[#F87171]">-{detail.training.deleted_false_positives}</span> falsos ·{" "}
+                            <span className="text-[#FBBF24]">{detail.training.confirmed_identities}</span> camisas ·{" "}
+                            Calibração: <span className="text-[#E6ECF2]">{detail.training.recommended_min_touch_frames} fr/toque</span>
+                          </div>
+                        </div>
+                        <a
+                          href="/api/training/export"
+                          download
+                          className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-medium bg-[#12161B] border border-[#2A3442] text-[#CBD5E1] hover:bg-[#171C23] hover:text-white shrink-0"
+                        >
+                          <Download className="h-3 w-3" aria-hidden="true" />
+                          .jsonl
+                        </a>
+                      </div>
+                    )}
+
                     {/* Filters */}
                     <div className="flex flex-wrap gap-1.5">
                       {(
@@ -1093,19 +1370,35 @@ export function App() {
                                   }
                                   className="w-20"
                                 />
-                                <Button
-                                  size="sm"
-                                  variant={isUncertain ? "default" : "secondary"}
-                                  className="ml-auto"
-                                  disabled={savingEventId === evt.event_id}
-                                  onClick={() => void handleConfirmQA(evt)}
-                                >
-                                  {savingEventId === evt.event_id ? (
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                                  ) : (
-                                    "Confirmar"
-                                  )}
-                                </Button>
+                                <div className="ml-auto flex items-center gap-1">
+                                  <Button
+                                    size="sm"
+                                    variant={isUncertain ? "default" : "secondary"}
+                                    disabled={savingEventId === evt.event_id}
+                                    onClick={() => void handleConfirmQA(evt)}
+                                  >
+                                    {savingEventId === evt.event_id ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                      "Confirmar"
+                                    )}
+                                  </Button>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label={`Remover falso positivo ${evt.event_id}`}
+                                    title="Remover falso positivo"
+                                    disabled={deletingEventId === evt.event_id}
+                                    onClick={() => void handleDeleteEvent(evt)}
+                                    className="text-[#9AA7B8] hover:text-[#F87171] hover:bg-[#2A1618]"
+                                  >
+                                    {deletingEventId === evt.event_id ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    )}
+                                  </Button>
+                                </div>
                               </div>
                             </div>
                           );

@@ -113,7 +113,11 @@ export interface TrainingSummary {
   confirmed_identities: number;
   verified_matches_count: number;
   recommended_min_touch_frames: number;
-  recent_notes: string[];
+  recent_notes: Array<{
+    match_id?: string | null;
+    video_time_s?: number | null;
+    note: string;
+  }>;
 }
 
 export interface PlayerStatRow {

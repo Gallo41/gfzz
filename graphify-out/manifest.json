@@ -42,9 +42,9 @@
     "semantic_hash": "c1a8ec9d1e91bb4d7155854872c42034"
   },
   "src/gfz_scout/analyst.py": {
-    "mtime": 1798506023.467561,
-    "seen": 1798589274.8003368,
-    "ast_hash": "cb8b1d11aadc733e53be50e27c3feff5",
+    "mtime": 1798860447.0231483,
+    "seen": 1798861175.632548,
+    "ast_hash": "d59a03d2297a1013aa0f1631b728b6ff",
     "semantic_hash": ""
   },
   "src/gfz_scout/db.py": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "tests/test_analyst.py": {
-    "mtime": 1798588980.7725556,
-    "seen": 1798589274.8003922,
-    "ast_hash": "536cfdf3b478d7fc40addbc52a653125",
+    "mtime": 1798860447.02617,
+    "seen": 1798861175.6325696,
+    "ast_hash": "e79c3d2ab20846d6fddff9070d1c68be",
     "semantic_hash": ""
   },
   "tests/test_detector_tracking.py": {
@@ -150,9 +150,9 @@
     "semantic_hash": ""
   },
   "frontend/src/App.tsx": {
-    "mtime": 1798506023.4748487,
-    "seen": 1798589274.800229,
-    "ast_hash": "5263907176914c0e85c0a7748758a99b",
+    "mtime": 1798861074.3973446,
+    "seen": 1798861175.6325066,
+    "ast_hash": "c6d268b9a18ee68784211aec9b3469c3",
     "semantic_hash": ""
   },
   "frontend/src/components/PitchMap.tsx": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "frontend/src/types.ts": {
-    "mtime": 1798506023.4715552,
-    "seen": 1798589274.800288,
-    "ast_hash": "5b26a51d8e5866a77e741120122afc1f",
+    "mtime": 1798861074.3938289,
+    "seen": 1798861175.6325293,
+    "ast_hash": "d92249244c1ef4b87a9a6288dfce93df",
     "semantic_hash": ""
   },
   "frontend/tsconfig.json": {
@@ -246,15 +246,15 @@
     "semantic_hash": ""
   },
   "src/gfz_scout/web.py": {
-    "mtime": 1798506023.4695723,
-    "seen": 1798589274.8003874,
-    "ast_hash": "abfd6215c304fe35daa3f4b77555a1c0",
+    "mtime": 1798860875.9393873,
+    "seen": 1798861175.6325681,
+    "ast_hash": "5aef5b868a71e059006becf7e60e4583",
     "semantic_hash": ""
   },
   "tests/test_visualizer_and_web.py": {
-    "mtime": 1798503444.4880395,
-    "seen": 1798504070.205765,
-    "ast_hash": "9177c9e60a2cef20aaa22a641331a01d",
+    "mtime": 1798860616.8324735,
+    "seen": 1798861175.632585,
+    "ast_hash": "0821da1cbaa5d08b9388bd7e1c79aa0f",
     "semantic_hash": ""
   },
   "AGENTS.md": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "Sprint atual.md": {
-    "mtime": 1798589157.6779597,
-    "seen": 1798589274.800459,
-    "ast_hash": "11c6df0c070c435cd86677585aa70dcb",
+    "mtime": 1798860967.689502,
+    "seen": 1798861175.632596,
+    "ast_hash": "ff39877d8772d1ad7e5064bba1805cb7",
     "semantic_hash": ""
   },
   "docs/obsidian/00 - Home GFZ.md": {

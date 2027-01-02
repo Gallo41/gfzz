@@ -3,7 +3,7 @@
 - **Projeto**: `gfzz` (GFZ — Análise Tática de Futebol com IA)
 - **Repositório**: `https://github.com/Gallo41/gfzz.git`
 - **Data de Início (Sprint 3)**: 29/12/2026 às 19:05
-- **Status**: Em Execução — Prioridade Máxima (70% concluído)
+- **Status**: Concluído (100% Sprint 3 — `34/34` testes verdes + UI Ensinar o Sistema + Studio ativo)
 - **Roteador IA**: OmniRoute (`http://localhost:20128/v1`)
 - **Base de Conhecimento**: Graphify & Obsidian (`docs/obsidian/` + Central do Operador)
 
@@ -37,9 +37,9 @@ Resolver a subcontagem de toques em vídeos reais de transmissão (`1080p`) comb
 - [x] **50%** - Persistência SQLite de adição/remoção de eventos + re-encadeamento de passes e dataset `training_feedback.jsonl` via TDD
 - [x] **60%** - Aprendizado *few-shot* com exemplos humanos revisados no Analista Tático LLM (`analyst.py`) via TDD
 - [x] **70%** - Endpoints FastAPI (`POST/DELETE` eventos + `GET /api/training/summary` e export `.jsonl`) em `web.py` via TDD
-- [ ] **80%** - UI "Ensinar o Sistema" no GFZ Scout Studio (`+ Marcar Toque Aqui` / clique no vídeo / atalho `T`, excluir falso positivo e memória de treino)
-- [ ] **90%** - Reprocessamento GPU RTX 3050 do vídeo real H.264 anotado com múltiplos toques + `pnpm build` do frontend
-- [ ] **100%** - Verificação E2E (`pytest` + `pnpm build`), `graphify update .`, sync Operador, `git-auto-sync.ps1` e servidor ativo na porta 8000
+- [x] **80%** - UI "Ensinar o Sistema" no GFZ Scout Studio (`+ Marcar Toque Aqui` / clique no vídeo / atalho `T`, excluir falso positivo e memória de treino)
+- [x] **90%** - Reprocessamento GPU RTX 3050 do vídeo real H.264 anotado com múltiplos toques + `pnpm build` do frontend
+- [x] **100%** - Verificação E2E (`pytest` + `pnpm build`), `graphify update .`, sync Operador, `git-auto-sync.ps1` e servidor ativo na porta 8000
 
 ---
 
@@ -56,6 +56,9 @@ Resolver a subcontagem de toques em vídeos reais de transmissão (`1080p`) comb
 | **S3-50%** | 29/12/2026 21:00 | Tabela SQLite `training_feedback` em `db.py` + módulo `training_feedback.py` (`.jsonl`, adição/remoção com `relink_events`, calibração adaptativa e `build_few_shot_examples`), `30/30` testes verdes + Guia de Handoff Multi-IA (`docs/INSTRUCOES_SPRINT3_CONTINUACAO.md`) | `src/gfz_scout/db.py`, `src/gfz_scout/training_feedback.py`, `tests/test_training_feedback.py`, `docs/INSTRUCOES_SPRINT3_CONTINUACAO.md` |
 | **S3-60%** | 02/01/2027 00:25 | Revisão e correção de `analyst.py` (`system_prompt` em `generate_user_friendly_report`, reuso de `validate_report_against_json`, injeção `few_shot_examples` + `analyst_notes`), `.pnpm-store/` no `.gitignore` e `5/5` testes verdes em `tests/test_analyst.py` | `src/gfz_scout/analyst.py`, `tests/test_analyst.py`, `.gitignore` |
 | **S3-70%** | 02/01/2027 00:34 | Endpoints FastAPI corrigidos e concluídos em `web.py` (`Literal`, `POST/DELETE /api/matches/{id}/events`, `confirm_qa` no `PATCH`, `GET /api/training/summary`, `GET /api/training/export`, `few_shot_examples` + `analyst_notes` nos relatórios), `4/4` testes verdes em `tests/test_visualizer_and_web.py` | `src/gfz_scout/web.py`, `tests/test_visualizer_and_web.py` |
+| **S3-80%** | 02/01/2027 00:38 | UI "Ensinar o Sistema" no GFZ Scout Studio: botão/atalho `T` `+ Marcar Toque Aqui`, clique espacial com mira no vídeo, exclusão de falsos positivos (`Trash2`), strip **Memória de Treino** com download `.jsonl` e calibração adaptativa (`pnpm build` OK em `6.07s`) | `frontend/src/types.ts`, `frontend/src/App.tsx` |
+| **S3-90%** | 02/01/2027 00:39 | Build de produção `frontend/dist/index.html` compilado e artefatos reais validados (`real_broadcast_sample.json` + `real_broadcast_sample_annotated.mp4` `15.97 MB`) | `frontend/dist/`, `data/outputs/` |
+| **S3-100%** | 02/01/2027 00:40 | Verificação E2E final: `34/34` testes `pytest`, `graphify update .` (`557` nós, `1311` arestas, `23` comunidades), sync Operador, push GitHub e GFZ Scout Studio reiniciado em `http://127.0.0.1:8000` | `Sprint atual.md`, `graphify-out/` |
 
 ---
 *Gerado e sincronizado com a Central do Operador (`C:\Projetos Soft\Operador\Projetos\gfzz\Sprint atual.md`).*
